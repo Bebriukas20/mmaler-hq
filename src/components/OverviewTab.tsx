@@ -1,0 +1,605 @@
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Landmark, Percent, Receipt, Wallet } from "lucide-react";
+import type { AppData, Job, OverviewPeriod } from "../types";
+import { buildCashflowSeries, computeFinancialBreakdown, filterByOverviewPeriod } from "../lib/finance";
+import { formatDateRange, formatMonthYear, formatNok, formatNokCompact } from "../lib/format";
+import { isJobActive } from "../lib/jobs";
+import { JobTypeBadge, StatusPill } from "./Icons";
+
+type SegmentId = "spendable" | "expenses" | "mva" | "tax";
+
+interface OverviewTabProps {
+  data: AppData;
+  selectedYear: number;
+  selectedMonth: number; // 1-based
+  period: OverviewPeriod;
+  onChangePeriod: (p: OverviewPeriod) => void;
+  onStepMonth: (delta: number) => void;
+  onSeeAllJobs: () => void;
+  onOpenJob: (job: Job) => void;
+  onOpenSettings: () => void;
+}
+
+const SEGMENTS: {
+  id: SegmentId;
+  label: string;
+  upperLabel: string;
+  swatch: string;
+  tintBg: string;
+  tintText: string;
+  Icon: typeof Wallet;
+}[] = [
+  {
+    id: "spendable",
+    label: "Spendable profit",
+    upperLabel: "SPENDABLE PROFIT",
+    swatch: "#0D9F6E",
+    tintBg: "#E6F7F1",
+    tintText: "#087A54",
+    Icon: Wallet,
+  },
+  {
+    id: "expenses",
+    label: "Expenses",
+    upperLabel: "EXPENSES",
+    swatch: "#F06429",
+    tintBg: "#FFF0E9",
+    tintText: "#C2410C",
+    Icon: Receipt,
+  },
+  {
+    id: "mva",
+    label: "MVA pot · 25%",
+    upperLabel: "MVA POT · 25%",
+    swatch: "#1E6BFF",
+    tintBg: "#EBF2FF",
+    tintText: "#1554D6",
+    Icon: Percent,
+  },
+  {
+    id: "tax",
+    label: "Income tax",
+    upperLabel: "INCOME TAX",
+    swatch: "#E6A100",
+    tintBg: "#FEF7E0",
+    tintText: "#8A6200",
+    Icon: Landmark,
+  },
+];
+
+export function OverviewTab({
+  data,
+  selectedYear,
+  selectedMonth,
+  period,
+  onChangePeriod,
+  onStepMonth,
+  onSeeAllJobs,
+  onOpenJob,
+  onOpenSettings,
+}: OverviewTabProps) {
+  const [selectedSeg, setSelectedSeg] = useState<SegmentId>("spendable");
+  const [activeChartIdx, setActiveChartIdx] = useState<number>(3);
+
+  const periodJobs = useMemo(
+    () => filterByOverviewPeriod(data.jobs, period, selectedYear, selectedMonth),
+    [data.jobs, period, selectedYear, selectedMonth]
+  );
+
+  const periodExpenses = useMemo(
+    () => filterByOverviewPeriod(data.expenses, period, selectedYear, selectedMonth),
+    [data.expenses, period, selectedYear, selectedMonth]
+  );
+
+  const breakdown = useMemo(
+    () => computeFinancialBreakdown(periodJobs, periodExpenses, data.settings, { invoicedOnly: false }),
+    [periodJobs, periodExpenses, data.settings]
+  );
+
+  const cashflow = useMemo(
+    () => buildCashflowSeries(data.jobs, data.expenses, data.settings, selectedYear, selectedMonth, 4),
+    [data.jobs, data.expenses, data.settings, selectedYear, selectedMonth]
+  );
+
+  const activeJobs = useMemo(
+    () =>
+      data.jobs
+        .filter((j) => isJobActive(j))
+        .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
+        .slice(0, 4),
+    [data.jobs]
+  );
+
+  const values: Record<SegmentId, number> = {
+    spendable: Math.round(breakdown.spendableProfit),
+    expenses: Math.round(breakdown.expensesInclMva),
+    mva: Math.round(breakdown.netMvaDue),
+    tax: Math.round(breakdown.incomeTaxPot),
+  };
+
+  const ringTotal = Math.max(
+    0,
+    values.spendable + values.expenses + values.mva + values.tax
+  );
+  const revBase = breakdown.revenueInclMva > 0 ? breakdown.revenueInclMva : ringTotal;
+
+  // SVG Ring geometry (DESIGN-SPEC.md: viewBox 220x220, r=81, stroke=22, 6deg gap)
+  const R = 81;
+  const C = 2 * Math.PI * R; // 508.938
+  const nonZeroSegs = SEGMENTS.filter((s) => values[s.id] > 0);
+  const gapDeg = nonZeroSegs.length > 1 ? 6 : 0;
+  const gapLen = (gapDeg / 360) * C;
+  const usableLen = Math.max(0, C - gapLen * nonZeroSegs.length);
+
+  let cursor = gapLen / 2;
+  const arcs = nonZeroSegs.map((seg) => {
+    const share = ringTotal > 0 ? values[seg.id] / ringTotal : 0;
+    const len = Math.max(2, share * usableLen);
+    const start = cursor;
+    cursor += len + gapLen;
+    return { seg, start, len };
+  });
+
+  const activeSegMeta = SEGMENTS.find((s) => s.id === selectedSeg) ?? SEGMENTS[0];
+  const activeSegValue = values[selectedSeg];
+  const activeSegPct = revBase > 0 ? Math.round((activeSegValue / revBase) * 100) : 0;
+
+  // Cashflow SVG plot
+  const chartW = 326;
+  const chartH = 112;
+  const padL = 34;
+  const padR = 14;
+  const padT = 24;
+  const padB = 22;
+  const plotW = chartW - padL - padR;
+  const plotH = chartH - padT - padB;
+  const maxVal = Math.max(
+    20000,
+    ...cashflow.map((p) => Math.max(p.revenue, p.expenses, p.spendable))
+  );
+  const yMax = Math.ceil(maxVal / 10000) * 10000;
+  const yTicks = [0, Math.round(yMax / 2), yMax];
+
+  const xFor = (i: number) =>
+    cashflow.length <= 1 ? padL + plotW / 2 : padL + (i / (cashflow.length - 1)) * plotW;
+  const yFor = (v: number) => padT + plotH - (Math.max(0, v) / yMax) * plotH;
+
+  const revPts = cashflow.map((p, i) => ({ x: xFor(i), y: yFor(p.revenue), p }));
+  const expPts = cashflow.map((p, i) => ({ x: xFor(i), y: yFor(p.expenses), p }));
+
+  const revPath = revPts.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" ");
+  const expPath = expPts.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" ");
+  const areaPath =
+    revPts.length > 0
+      ? `${revPath} L ${revPts[revPts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${revPts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : "";
+
+  const clampedIdx = Math.min(Math.max(0, activeChartIdx), Math.max(0, cashflow.length - 1));
+  const activePt = revPts[clampedIdx];
+  const tooltipW = 114;
+  const tooltipX = activePt
+    ? Math.min(chartW - tooltipW - 4, Math.max(padL, activePt.x - tooltipW / 2))
+    : padL;
+
+  const periodHeading =
+    period === "month"
+      ? "MONTH BREAKDOWN"
+      : period === "year"
+        ? `${selectedYear} BREAKDOWN`
+        : "ALL-TIME BREAKDOWN";
+
+  return (
+    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+      {/* Period switcher + Month stepper */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="grid grid-cols-3 bg-white border border-[rgba(15,23,32,0.08)] rounded-full p-0.5">
+          {(
+            [
+              { id: "month", label: "Month" },
+              { id: "year", label: "Year" },
+              { id: "all", label: "All" },
+            ] as { id: OverviewPeriod; label: string }[]
+          ).map((p) => {
+            const on = period === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onChangePeriod(p.id)}
+                className="px-3 h-8 rounded-full text-[12px] font-semibold transition-colors whitespace-nowrap"
+                style={{
+                  background: on ? "#11161C" : "transparent",
+                  color: on ? "#FFFFFF" : "#5A6572",
+                }}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {period === "month" && (
+          <div className="flex items-center gap-1 bg-white border border-[rgba(15,23,32,0.08)] rounded-full px-1.5 h-9">
+            <button
+              type="button"
+              onClick={() => onStepMonth(-1)}
+              aria-label="Previous month"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A6572] active:bg-[#F7F8FA]"
+            >
+              <ChevronLeft size={16} strokeWidth={2} />
+            </button>
+            <span className="text-[12.5px] font-semibold text-[#11161C] px-1 whitespace-nowrap">
+              {formatMonthYear(selectedYear, selectedMonth - 1)}
+            </span>
+            <button
+              type="button"
+              onClick={() => onStepMonth(1)}
+              aria-label="Next month"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A6572] active:bg-[#F7F8FA]"
+            >
+              <ChevronRight size={16} strokeWidth={2} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Demo sample data banner */}
+      {data.isSampleData && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-[14px] bg-[#FEF7E0] border border-[rgba(230,161,0,0.22)]">
+          <span className="text-[12.5px] font-semibold text-[#8A6200]">
+            Showing sample demo data
+          </span>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="text-[12px] font-bold text-[#8A6200] underline underline-offset-2 shrink-0"
+          >
+            Clear in Settings
+          </button>
+        </div>
+      )}
+
+      {/* HERO CARD: Segmented Radial Ring + 2x2 Legend + Cashflow Line Chart */}
+      <section className="card-hero px-3.5 pt-3 pb-3">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
+            {periodHeading}
+          </span>
+          <span className="text-[12px] font-medium text-[#5A6572]">
+            Revenue{" "}
+            <strong className="font-mono-num font-semibold text-[#11161C]">
+              {formatNok(breakdown.revenueInclMva)}
+            </strong>
+          </span>
+        </div>
+
+        {/* Segmented Radial Ring */}
+        <div className="relative mx-auto flex items-center justify-center my-1" style={{ width: 192, height: 192 }}>
+          <svg viewBox="0 0 220 220" width="192" height="192" role="img" aria-label="Financial breakdown ring">
+            <circle cx="110" cy="110" r={R} fill="none" stroke="#EEF1F5" strokeWidth="22" />
+            <g transform="rotate(-90 110 110)">
+              {arcs.map(({ seg, start, len }) => {
+                const isSelected = selectedSeg === seg.id;
+                return (
+                  <circle
+                    key={seg.id}
+                    cx="110"
+                    cy="110"
+                    r={R}
+                    fill="none"
+                    stroke={seg.swatch}
+                    strokeWidth={isSelected ? 25 : 22}
+                    strokeLinecap="butt"
+                    strokeDasharray={`${len.toFixed(2)} ${(C - len).toFixed(2)}`}
+                    strokeDashoffset={`${(-start).toFixed(2)}`}
+                    style={{
+                      cursor: "pointer",
+                      transition: "stroke-width 180ms ease-out, opacity 180ms ease-out",
+                      opacity: isSelected ? 1 : 0.9,
+                    }}
+                    onClick={() => setSelectedSeg((prev) => (prev === seg.id ? "spendable" : seg.id))}
+                  />
+                );
+              })}
+            </g>
+          </svg>
+
+          {/* Centre Readout */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-7 text-center">
+            {revBase <= 0 ? (
+              <>
+                <span className="text-[10px] font-bold uppercase tracking-[0.07em] text-[#5A6572]">
+                  NO REVENUE YET
+                </span>
+                <span className="font-mono-num text-[22px] font-semibold text-[#11161C] mt-0.5">
+                  0 kr
+                </span>
+              </>
+            ) : (
+              <>
+                <span
+                  className="text-[9.5px] font-bold uppercase tracking-[0.07em] leading-tight"
+                  style={{ color: activeSegMeta.tintText }}
+                >
+                  {activeSegMeta.upperLabel}
+                </span>
+                <div className="mt-0.5 flex items-baseline justify-center gap-0.5 leading-none">
+                  <span className="font-mono-num text-[22px] font-semibold tracking-[-0.04em] text-[#11161C]">
+                    {formatNok(activeSegValue, { suffix: false })}
+                  </span>
+                  <span className="font-mono-num text-[13px] font-medium text-[#5A6572]">kr</span>
+                </div>
+                <span
+                  className="mt-1.5 inline-flex items-center justify-center px-2 h-5 rounded-full text-[11px] font-bold"
+                  style={{ background: activeSegMeta.tintBg, color: activeSegMeta.tintText }}
+                >
+                  {activeSegPct}% of rev
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 2x2 Interactive Legend Grid */}
+        <div className="grid grid-cols-2 gap-2 mt-2">
+          {SEGMENTS.map((seg) => {
+            const val = values[seg.id];
+            const pct = revBase > 0 ? Math.round((val / revBase) * 100) : 0;
+            const isSelected = selectedSeg === seg.id;
+            const Icon = seg.Icon;
+            return (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => setSelectedSeg((prev) => (prev === seg.id ? "spendable" : seg.id))}
+                className="flex items-center gap-2 px-2 py-1.5 rounded-[12px] text-left min-h-[44px] transition-colors"
+                style={{
+                  background: isSelected ? seg.tintBg : "#F7F8FA",
+                  border: isSelected ? `1.5px solid ${seg.swatch}` : "1.5px solid transparent",
+                }}
+              >
+                <span
+                  className="shrink-0 w-[30px] h-[30px] rounded-[10px] flex items-center justify-center"
+                  style={{
+                    background: isSelected ? seg.swatch : seg.tintBg,
+                    color: isSelected ? "#FFFFFF" : seg.tintText,
+                  }}
+                >
+                  <Icon size={15} strokeWidth={1.9} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-[#5A6572] truncate leading-tight">
+                    {seg.label}
+                  </div>
+                  <div className="flex items-baseline gap-1.5 leading-tight mt-0.5">
+                    <span className="font-mono-num text-[12.5px] font-semibold text-[#11161C]">
+                      {formatNok(val, { suffix: false })}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#7B8794]">{pct}%</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Cashflow Line Chart */}
+        <div className="mt-3 pt-3 border-t border-[rgba(15,23,32,0.07)]">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="text-[13px] font-bold text-[#11161C]">Cashflow</span>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5A6572]">
+                <span className="inline-block w-3.5 h-[3px] rounded-full bg-[#1E6BFF]" />
+                Revenue
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5A6572]">
+                <span
+                  className="inline-block w-3.5 h-0"
+                  style={{ borderTop: "2px dashed #F06429" }}
+                />
+                Expenses
+              </span>
+            </div>
+          </div>
+
+          <svg
+            viewBox={`0 0 ${chartW} ${chartH}`}
+            className="w-full h-auto block select-none"
+            role="img"
+            aria-label="4-month cashflow chart"
+          >
+            <defs>
+              <linearGradient id="mmalerRevArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1E6BFF" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="#1E6BFF" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
+            {/* Horizontal gridlines */}
+            {yTicks.map((tick) => {
+              const y = yFor(tick);
+              return (
+                <g key={tick}>
+                  <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#EEF1F5" strokeWidth="1" />
+                  <text
+                    x={padL - 6}
+                    y={y + 3}
+                    textAnchor="end"
+                    fill="#7B8794"
+                    fontSize="8.5"
+                    fontFamily="IBM Plex Mono, monospace"
+                  >
+                    {formatNokCompact(tick)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Area & lines */}
+            {areaPath && <path d={areaPath} fill="url(#mmalerRevArea)" />}
+            {expPath && (
+              <path
+                d={expPath}
+                fill="none"
+                stroke="#F06429"
+                strokeWidth="1.8"
+                strokeDasharray="4 3.5"
+                strokeLinecap="round"
+              />
+            )}
+            {revPath && (
+              <path
+                d={revPath}
+                fill="none"
+                stroke="#1E6BFF"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+
+            {/* Active vertical guide & tooltip */}
+            {activePt && (
+              <g>
+                <line
+                  x1={activePt.x}
+                  y1={padT - 2}
+                  x2={activePt.x}
+                  y2={padT + plotH}
+                  stroke="#1E6BFF"
+                  strokeOpacity="0.28"
+                  strokeWidth="1.2"
+                />
+                <rect
+                  x={tooltipX}
+                  y={3}
+                  width={tooltipW}
+                  height={17}
+                  rx={8}
+                  fill="#11161C"
+                />
+                <text
+                  x={tooltipX + tooltipW / 2}
+                  y={14}
+                  textAnchor="middle"
+                  fill="#FFFFFF"
+                  fontSize="8.5"
+                  fontFamily="IBM Plex Mono, monospace"
+                  fontWeight="600"
+                >
+                  {activePt.p.label} · {formatNok(activePt.p.revenue)}
+                </text>
+              </g>
+            )}
+
+            {/* Interactive data points */}
+            {revPts.map((pt, i) => {
+              const isAct = i === clampedIdx;
+              return (
+                <g
+                  key={pt.p.key}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => setActiveChartIdx(i)}
+                >
+                  <rect
+                    x={pt.x - 24}
+                    y={padT}
+                    width={48}
+                    height={plotH + padB}
+                    fill="transparent"
+                  />
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isAct ? 4.5 : 3.5}
+                    fill={isAct ? "#1E6BFF" : "#FFFFFF"}
+                    stroke={isAct ? "#FFFFFF" : "#1E6BFF"}
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={pt.x}
+                    y={chartH - 5}
+                    textAnchor="middle"
+                    fill={isAct ? "#11161C" : "#7B8794"}
+                    fontSize="11"
+                    fontWeight={isAct ? "700" : "600"}
+                    fontFamily="Barlow, sans-serif"
+                  >
+                    {pt.p.label}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {activePt && (
+            <div className="mt-1 flex items-center justify-between text-[11.5px] font-medium text-[#5A6572] px-1">
+              <span>
+                {activePt.p.label} expenses:{" "}
+                <strong className="font-mono-num text-[#C2410C]">
+                  {formatNok(activePt.p.expenses)}
+                </strong>
+              </span>
+              <span>
+                Spendable:{" "}
+                <strong className="font-mono-num text-[#087A54]">
+                  {formatNok(activePt.p.spendable)}
+                </strong>
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Active Jobs (2-line cards) */}
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-[15px] font-bold text-[#11161C]">Active jobs</h2>
+          <button
+            type="button"
+            onClick={onSeeAllJobs}
+            className="text-[13px] font-semibold text-[#1554D6]"
+          >
+            See all
+          </button>
+        </div>
+
+        {activeJobs.length === 0 ? (
+          <div className="card-studio p-5 text-center">
+            <p className="text-[14px] font-semibold text-[#11161C]">No active jobs yet</p>
+            <p className="text-[12.5px] text-[#5A6572] mt-1">
+              Tap the + button to add an on-site or workshop refinishing job.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {activeJobs.map((job) => (
+              <button
+                key={job.id}
+                type="button"
+                onClick={() => onOpenJob(job)}
+                className="card-studio w-full px-3 py-2.5 flex items-center gap-3 text-left active:bg-[#F7F8FA] transition-colors"
+              >
+                <JobTypeBadge jobType={job.jobType} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold text-[#11161C] truncate leading-snug">
+                    {job.title}
+                  </div>
+                  <div className="text-[12.5px] font-medium text-[#5A6572] truncate leading-snug">
+                    {job.location || job.customer} · {formatDateRange(job.scheduledDate, job.endDate)}
+                  </div>
+                </div>
+                <div className="shrink-0 flex flex-col items-end gap-1">
+                  <span className="font-mono-num text-[13.5px] font-semibold text-[#11161C] leading-none">
+                    {formatNok(job.quoteExMva)}
+                  </span>
+                  <StatusPill status={job.status} />
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

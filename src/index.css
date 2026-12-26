@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #f7f8fa;
+  --card: #ffffff;
+  --ink: #11161c;
+  --muted: #5a6572;
+  --faint: #7b8794;
+  --line: rgba(15, 23, 32, 0.08);
+  --track: #eef1f5;
+  --legend-bg: #f7f8fa;
+
+  --jade: #0d9f6e;
+  --jade-tint: #e6f7f1;
+  --jade-text: #087a54;
+
+  --tangerine: #f06429;
+  --tangerine-tint: #fff0e9;
+  --tangerine-text: #c2410c;
+
+  --cobalt: #1e6bff;
+  --cobalt-tint: #ebf2ff;
+  --cobalt-text: #1554d6;
+
+  --saffron: #e6a100;
+  --saffron-tint: #fef7e0;
+  --saffron-text: #8a6200;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+#root {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.font-mono-num {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prevent iOS Safari auto-zoom on focus */
+input,
+select,
+textarea {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+.card-studio {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 32, 0.04);
+}
+
+.card-hero {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 32, 0.04);
+}
+
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 22, 28, 0.44);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  background: #ffffff;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -10px 30px rgba(17, 22, 28, 0.16);
+}
