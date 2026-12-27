@@ -6,6 +6,7 @@ import { formatDateRange, formatMonthYear, formatNok, formatNokCompact } from ".
 import { getJobLoggedMinutes, isJobActive } from "../lib/jobs";
 import { JobTypeBadge, StatusPill } from "./Icons";
 import { LiveSiteMonitor } from "./LiveSiteMonitor";
+import { LiveSitePreview } from "./LiveSitePreview";
 
 type SegmentId = "spendable" | "expenses" | "mva" | "tax";
 
@@ -675,6 +676,9 @@ export function OverviewTab({
 
       {/* Desktop-only live mmaler.no monitor (v1.2.0). Not mounted on mobile. */}
       {isDesktop && <LiveSiteMonitor />}
+
+      {/* Desktop-only framed live mmaler.no preview (v1.2.1). Not mounted on mobile. */}
+      {isDesktop && <LiveSitePreview />}
     </div>
   );
 }

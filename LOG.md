@@ -39,3 +39,10 @@
 - Polls https://mmaler.no/api/live-pulse every 7s while the desktop tab is visible, refreshes on return to the tab, and shows "Reconnecting…" on errors without console output.
 - Data comes from a new anonymous Netlify Function on mmaler.no (netlify/functions/live-pulse.mts, /api/live-pulse, Netlify Blobs) fed by a silent beacon loaded from js/site.js.
 - Tests: 8 new unit tests for the path labels and pulse helpers (20 total).
+
+## 2026-12-27 — v1.2.1 (Desktop-only framed live mmaler.no preview)
+- Added a framed "mmaler.no · Live site" preview card directly below the Live site monitor on Overview, desktop only (>= 1024px). It is mounted only when the desktop layout is active, so phones and tablets never render the card or load the iframe.
+- Header bar: "Live website" eyebrow with a Jade dot, title "mmaler.no · Live site", a Desktop / Phone segmented toggle, Reload, Collapse / Expand, and an "Open" link (new tab).
+- Desktop view fills the card width; Phone view centres a 390px frame with a thin #11161C bezel on a #F7F8FA stage. The iframe is 680px tall, lazy-loaded, scrollable, and loads https://mmaler.no/?hq_preview=1 (Reload adds &r=N).
+- Collapse / Expand is remembered in localStorage (key mmaler-hq-live-preview-collapsed, default expanded); when collapsed the iframe is unmounted and only the header bar remains.
+- mmaler.no now allows framing from https://bebriukas20.github.io and skips its pulse beacon for ?hq_preview=1 and framed pages, so the preview does not count as a visit.
