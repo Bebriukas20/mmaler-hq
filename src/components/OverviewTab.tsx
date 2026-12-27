@@ -148,7 +148,11 @@ export function OverviewTab({
   // 1:1 (measured with ResizeObserver), so labels, the tooltip pill, strokes and
   // dots keep their true pixel size at every screen width. Height is fixed:
   // 124px on mobile (close to the previous ~113px, so the floating + button
-  // does not cover the expenses/spendable line under the chart), 190px on desktop.
+  // does not cover the expenses/spendable line under the chart), 210px on desktop.
+  // v1.1.3: the selected-month pill now sits above the mobile chart and adds ~29px, so
+  // mobile drops from 124px to 92px to keep that caption clear of the floating + button.
+  // The selected-month pill is an HTML element under the Cashflow heading, so the
+  // top of the SVG only needs room for the top axis label.
   const chartBoxRef = useRef<HTMLDivElement>(null);
   const [chartSize, setChartSize] = useState<{ w: number; desktop: boolean }>(() => {
     const desktop = typeof window !== "undefined" && window.innerWidth >= 1024;
@@ -173,10 +177,10 @@ export function OverviewTab({
     };
   }, []);
   const chartW = chartSize.w;
-  const chartH = chartSize.desktop ? 190 : 124;
+  const chartH = chartSize.desktop ? 210 : 92;
   const padL = 40;
   const padR = 14;
-  const padT = 36;
+  const padT = chartSize.desktop ? 14 : 10;
   const padB = 24;
   const plotW = chartW - padL - padR;
   const plotH = chartH - padT - padB;
@@ -204,12 +208,6 @@ export function OverviewTab({
   const clampedIdx = Math.min(Math.max(0, activeChartIdx), Math.max(0, cashflow.length - 1));
   const activePt = revPts[clampedIdx];
   const tooltipLabel = activePt ? `${activePt.p.label} · ${formatNok(activePt.p.revenue)}` : "";
-  // IBM Plex Mono 12px is about 7.2px per glyph, plus 11px padding each side.
-  const tooltipW = Math.ceil(tooltipLabel.length * 7.2 + 22);
-  const tooltipH = 24;
-  const tooltipX = activePt
-    ? Math.min(chartW - padR - tooltipW, Math.max(padL, activePt.x - tooltipW / 2))
-    : padL;
 
   const activeJobCount = data.jobs.filter((j) => isJobActive(j)).length;
   let loggedMinutesTotal = 0;
@@ -441,9 +439,19 @@ export function OverviewTab({
         <div className="lg:col-span-7 lg:card-hero lg:px-5 lg:pt-4 lg:pb-5 flex flex-col">
         {/* Cashflow Line Chart */}
         <div className="mt-3 pt-3 border-t border-[rgba(15,23,32,0.07)] lg:mt-0 lg:pt-0 lg:border-t-0">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[13px] font-bold text-[#11161C]">Cashflow</span>
-            <div className="flex items-center gap-3">
+          <div className="flex items-start justify-between gap-2 mb-1.5 lg:mb-2">
+            <div className="flex flex-col items-start gap-1.5 lg:gap-2">
+              <span className="text-[13px] font-bold text-[#11161C]">Cashflow</span>
+              {activePt && (
+                <span
+                  className="cashflow-month-pill inline-flex items-center rounded-full bg-[#11161C] px-3 py-1 text-[12.5px] font-medium leading-none text-white font-mono-num tabular-nums lg:h-[31px] lg:px-3.5 lg:text-[14px]"
+                  data-testid="cashflow-month-pill"
+                >
+                  {tooltipLabel}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 pt-0.5">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5A6572]">
                 <span className="inline-block w-3.5 h-[3px] rounded-full bg-[#1E6BFF]" />
                 Revenue
@@ -486,7 +494,7 @@ export function OverviewTab({
                     y={y + 4}
                     textAnchor="end"
                     fill="#7B8794"
-                    fontSize={11.5}
+                    fontSize={chartSize.desktop ? 12.5 : 11.5}
                     fontFamily="IBM Plex Mono, monospace"
                   >
                     {formatNokCompact(tick)}
@@ -512,13 +520,13 @@ export function OverviewTab({
                 d={revPath}
                 fill="none"
                 stroke="#1E6BFF"
-                strokeWidth={2.25}
+                strokeWidth={chartSize.desktop ? 2.5 : 2.25}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             )}
 
-            {/* Active vertical guide & tooltip */}
+            {/* Active vertical guide */}
             {activePt && (
               <g>
                 <line
@@ -530,25 +538,6 @@ export function OverviewTab({
                   strokeOpacity="0.28"
                   strokeWidth={1.2}
                 />
-                <rect
-                  x={tooltipX}
-                  y={2}
-                  width={tooltipW}
-                  height={tooltipH}
-                  rx={tooltipH / 2}
-                  fill="#11161C"
-                />
-                <text
-                  x={tooltipX + tooltipW / 2}
-                  y={2 + tooltipH / 2 + 4.2}
-                  textAnchor="middle"
-                  fill="#FFFFFF"
-                  fontSize={12}
-                  fontFamily="IBM Plex Mono, monospace"
-                  fontWeight="600"
-                >
-                  {tooltipLabel}
-                </text>
               </g>
             )}
 
@@ -571,7 +560,7 @@ export function OverviewTab({
                   <circle
                     cx={pt.x}
                     cy={pt.y}
-                    r={isAct ? 5.5 : 4.5}
+                    r={chartSize.desktop ? (isAct ? 6 : 5) : isAct ? 5.5 : 4.5}
                     fill={isAct ? "#1E6BFF" : "#FFFFFF"}
                     stroke={isAct ? "#FFFFFF" : "#1E6BFF"}
                     strokeWidth={2}
@@ -581,7 +570,7 @@ export function OverviewTab({
                     y={chartH - 6}
                     textAnchor="middle"
                     fill={isAct ? "#11161C" : "#7B8794"}
-                    fontSize={12}
+                    fontSize={chartSize.desktop ? 13 : 12}
                     fontWeight={isAct ? "700" : "600"}
                     fontFamily="Barlow, sans-serif"
                   >

@@ -24,3 +24,10 @@
 ## 2026-12-27 — v1.1.2 (Compact Cashflow chart)
 - The Cashflow chart now draws its SVG viewBox 1:1 with the container's measured CSS pixel width (ResizeObserver), so the tooltip pill, axis labels, month labels, strokes and dots stay at their true pixel size on every screen width, including 1920–2560px.
 - Chart height is fixed at 190px on desktop (>= 1024px) and 124px on mobile. 150px was tried on mobile first, but it pushed the expenses/spendable line under the chart beneath the floating + button on 390×844, so mobile stays close to its previous ~113px height. Tooltip pill: 12px text, 24px tall, clamped between the plot edges. Y-axis labels 11.5px, month labels 12px, revenue line 2.25px with 4.5px dots (5.5px active), expenses dashed line 2px.
+
+## 2026-12-27 — v1.1.3 (Selected-month pill moved under Cashflow heading)
+- Mantas: "i liked more when month overview was at left side and now its a bit too small so make it a bit bigger". The dark selected-month pill (e.g. "Dec · 94 875 kr") is now an HTML pill left-aligned directly under the Cashflow heading, on desktop and mobile. It still follows the tapped month. The floating pill inside the SVG is removed, so the top of the chart is clean; the thin vertical guide on the selected month stays.
+- Pill size: desktop 14px IBM Plex Mono, 31px tall, 14px side padding; mobile 12.5px, 20px tall, 12px side padding.
+- Desktop chart height 190px -> 210px. Desktop axis labels 11.5px -> 12.5px, month labels 12px -> 13px, revenue line 2.25px -> 2.5px, dots 5px (6px active). The 1:1 CSS-pixel ResizeObserver viewBox stays, so nothing scales up on ultrawide screens.
+- Mobile chart height 124px -> 92px. The pill above the mobile chart adds about 29px, and at 124px the expenses/spendable caption under the chart slid under the floating + button on 390×844. At 92px the caption ends about 5px above the button. Mobile labels, strokes and dots unchanged.
+- Storage, Fiken Konto codes and the Gemini receipt scanner untouched.
