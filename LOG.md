@@ -20,3 +20,7 @@
 - Overview: the ring grows from 211px to clamp(211px, 15vw, 290px) from 1600px, with a larger centre figure. On screens 1600px and wider the Cashflow chart widens its SVG viewBox so its rendered height stays within clamp(190px, 16vw, 290px) while labels and strokes keep their size. KPI and stat figures, the page title and desktop card padding scale with clamp(). Active jobs: 3 columns from xl, 4 columns from 1920px.
 - Jobs: 3-column card grid from 1700px. Calendar: grid/side panel 8/4 up to xl, 9/3 from xl, taller day cells on wide screens. Expenses ledger and Tax & MVA cards expand across the full workspace with wider column spacing.
 - Mobile (<1024px) and 1024–1440px desktop unchanged. Storage, Fiken codes and the Gemini scanner untouched.
+
+## 2026-12-27 — v1.1.2 (Compact Cashflow chart)
+- The Cashflow chart now draws its SVG viewBox 1:1 with the container's measured CSS pixel width (ResizeObserver), so the tooltip pill, axis labels, month labels, strokes and dots stay at their true pixel size on every screen width, including 1920–2560px.
+- Chart height is fixed at 190px on desktop (>= 1024px) and 150px on mobile. Tooltip pill: 12px text, 24px tall, clamped between the plot edges. Y-axis labels 11.5px, month labels 12px, revenue line 2.25px with 4.5px dots (5.5px active), expenses dashed line 2px.
