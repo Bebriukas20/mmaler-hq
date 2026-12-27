@@ -147,7 +147,8 @@ export function OverviewTab({
   // Cashflow SVG plot. The viewBox matches the container's real CSS pixel size
   // 1:1 (measured with ResizeObserver), so labels, the tooltip pill, strokes and
   // dots keep their true pixel size at every screen width. Height is fixed:
-  // 150px on mobile, 190px on desktop (>= 1024px).
+  // 124px on mobile (close to the previous ~113px, so the floating + button
+  // does not cover the expenses/spendable line under the chart), 190px on desktop.
   const chartBoxRef = useRef<HTMLDivElement>(null);
   const [chartSize, setChartSize] = useState<{ w: number; desktop: boolean }>(() => {
     const desktop = typeof window !== "undefined" && window.innerWidth >= 1024;
@@ -172,7 +173,7 @@ export function OverviewTab({
     };
   }, []);
   const chartW = chartSize.w;
-  const chartH = chartSize.desktop ? 190 : 150;
+  const chartH = chartSize.desktop ? 190 : 124;
   const padL = 40;
   const padR = 14;
   const padT = 36;

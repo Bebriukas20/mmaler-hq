@@ -23,4 +23,4 @@
 
 ## 2026-12-27 — v1.1.2 (Compact Cashflow chart)
 - The Cashflow chart now draws its SVG viewBox 1:1 with the container's measured CSS pixel width (ResizeObserver), so the tooltip pill, axis labels, month labels, strokes and dots stay at their true pixel size on every screen width, including 1920–2560px.
-- Chart height is fixed at 190px on desktop (>= 1024px) and 150px on mobile. Tooltip pill: 12px text, 24px tall, clamped between the plot edges. Y-axis labels 11.5px, month labels 12px, revenue line 2.25px with 4.5px dots (5.5px active), expenses dashed line 2px.
+- Chart height is fixed at 190px on desktop (>= 1024px) and 124px on mobile. 150px was tried on mobile first, but it pushed the expenses/spendable line under the chart beneath the floating + button on 390×844, so mobile stays close to its previous ~113px height. Tooltip pill: 12px text, 24px tall, clamped between the plot edges. Y-axis labels 11.5px, month labels 12px, revenue line 2.25px with 4.5px dots (5.5px active), expenses dashed line 2px.
