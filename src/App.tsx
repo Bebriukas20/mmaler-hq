@@ -312,6 +312,7 @@ export function App() {
               setActiveTab("jobs");
             }}
             onOpenSettings={() => setSettingsOpen(true)}
+            isDesktop={isDesktop}
           />
         )}
 

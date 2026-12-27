@@ -5,6 +5,7 @@ import { buildCashflowSeries, computeFinancialBreakdown, filterByOverviewPeriod 
 import { formatDateRange, formatMonthYear, formatNok, formatNokCompact } from "../lib/format";
 import { getJobLoggedMinutes, isJobActive } from "../lib/jobs";
 import { JobTypeBadge, StatusPill } from "./Icons";
+import { LiveSiteMonitor } from "./LiveSiteMonitor";
 
 type SegmentId = "spendable" | "expenses" | "mva" | "tax";
 
@@ -18,6 +19,7 @@ interface OverviewTabProps {
   onSeeAllJobs: () => void;
   onOpenJob: (job: Job) => void;
   onOpenSettings: () => void;
+  isDesktop?: boolean;
 }
 
 const SEGMENTS: {
@@ -77,6 +79,7 @@ export function OverviewTab({
   onSeeAllJobs,
   onOpenJob,
   onOpenSettings,
+  isDesktop = false,
 }: OverviewTabProps) {
   const [selectedSeg, setSelectedSeg] = useState<SegmentId>("spendable");
   const [activeChartIdx, setActiveChartIdx] = useState<number>(3);
@@ -669,6 +672,9 @@ export function OverviewTab({
           </div>
         )}
       </section>
+
+      {/* Desktop-only live mmaler.no monitor (v1.2.0). Not mounted on mobile. */}
+      {isDesktop && <LiveSiteMonitor />}
     </div>
   );
 }

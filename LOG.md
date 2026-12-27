@@ -31,3 +31,11 @@
 - Desktop chart height 190px -> 210px. Desktop axis labels 11.5px -> 12.5px, month labels 12px -> 13px, revenue line 2.25px -> 2.5px, dots 5px (6px active). The 1:1 CSS-pixel ResizeObserver viewBox stays, so nothing scales up on ultrawide screens.
 - Mobile chart height 124px -> 92px. The pill above the mobile chart adds about 29px, and at 124px the expenses/spendable caption under the chart slid under the floating + button on 390×844. At 92px the caption ends about 5px above the button. Mobile labels, strokes and dots unchanged.
 - Storage, Fiken Konto codes and the Gemini receipt scanner untouched.
+
+## 2026-12-27 — v1.2.0 (Desktop-only Live mmaler.no monitor)
+- Added a Live site monitor card below Active jobs on the Overview tab, desktop only (>= 1024px). It is mounted only when the desktop layout is active, so phones and tablets never render it and never call the pulse endpoint.
+- Card: white Paint-Studio card, "Live site monitor" eyebrow, mmaler.no title, Jade status dot and badge ("Live · N active" / "Quiet" / "Reconnecting…"), and an "Open mmaler.no" link. Metrics: Active now, Visits today, Active pages as readable labels (Home, Workshop, Quote form, Price estimate, Contact, town pages), and Last activity ("Just now · Home", "4 min ago · Quote form").
+- Signal strip: matte #11161C oscilloscope canvas (116px, devicePixelRatio sharp, ResizeObserver). Flat slate baseline when nobody is on the site; Jade/emerald glowing wave while visitors are active; a travelling ECG-style spike for each new hit in recentHits, tangerine and taller for quote_open / quote_focus. Real data only.
+- Polls https://mmaler.no/api/live-pulse every 7s while the desktop tab is visible, refreshes on return to the tab, and shows "Reconnecting…" on errors without console output.
+- Data comes from a new anonymous Netlify Function on mmaler.no (netlify/functions/live-pulse.mts, /api/live-pulse, Netlify Blobs) fed by a silent beacon loaded from js/site.js.
+- Tests: 8 new unit tests for the path labels and pulse helpers (20 total).
