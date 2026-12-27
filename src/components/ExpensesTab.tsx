@@ -19,6 +19,7 @@ interface ExpensesTabProps {
   onDeleteExpense: (expenseId: string) => void;
   onOpenSettings: () => void;
   openAddExpenseSignal: number;
+  isDesktop?: boolean;
 }
 
 export function ExpensesTab({
@@ -27,6 +28,7 @@ export function ExpensesTab({
   onDeleteExpense,
   onOpenSettings,
   openAddExpenseSignal,
+  isDesktop,
 }: ExpensesTabProps) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -88,9 +90,9 @@ export function ExpensesTab({
   }, [filtered]);
 
   return (
-    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+    <div className="desk-page w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
       {/* Unified Total Expenses Summary */}
-      <section className="card-studio p-3.5">
+      <section className="lg:hidden card-studio p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
             Total Expenses ({filtered.length})
@@ -123,8 +125,26 @@ export function ExpensesTab({
         </div>
       </section>
 
+      {isDesktop && (<>
+      {/* Desktop summary strip */}
+      <section className="hidden lg:grid grid-cols-4 card-studio overflow-hidden">
+        {[
+          { label: "Total ex MVA", value: formatNok(totals.exMva), color: "#11161C" },
+          { label: "Input MVA", value: formatNok(totals.mva), color: "#1554D6" },
+          { label: "Total incl. MVA", value: formatNok(totals.inclMva), color: "#C2410C" },
+          { label: "Expenses", value: String(filtered.length), color: "#11161C" },
+        ].map((k, i) => (
+          <div key={k.label} className={`px-5 py-4 ${i > 0 ? "border-l border-[rgba(15,23,32,0.07)]" : ""}`}>
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">{k.label}</div>
+            <div className="font-mono-num text-[22px] font-semibold mt-1" style={{ color: k.color }}>{k.value}</div>
+          </div>
+        ))}
+      </section>
+
+      </>)}
+
       {/* Search & Category Filter (stacked, zero horizontal scroll) */}
-      <div className="grid grid-cols-1 gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="relative">
           <Search
             size={16}
@@ -153,6 +173,101 @@ export function ExpensesTab({
         </select>
       </div>
 
+      {isDesktop && (<>
+      {/* Desktop ledger */}
+      {filtered.length > 0 && (
+        <div className="hidden lg:block card-studio overflow-hidden">
+          <table className="desk-ledger w-full border-collapse">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Expense &amp; Vendor</th>
+                <th>Category</th>
+                <th>Fiken Konto</th>
+                <th className="!text-right">MVA</th>
+                <th className="!text-right">Total (NOK)</th>
+                <th>Receipt</th>
+                <th className="!text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((exp) => {
+                const cat = getCategoryMeta(exp.category);
+                const split = splitExpenseMva(exp.amountInclMva, exp.mvaRate);
+                return (
+                  <tr key={exp.id}>
+                    <td className="whitespace-nowrap font-mono-num text-[#5A6572]">{formatShortDate(exp.date)}</td>
+                    <td className="max-w-[280px]">
+                      <div className="font-semibold text-[#11161C] truncate">{exp.name}</div>
+                      <div className="text-[12px] text-[#5A6572] truncate">{exp.vendor || "—"}</div>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <ExpenseCategoryBadge category={exp.category} size={28} />
+                        <span className="text-[13px] font-medium text-[#11161C] whitespace-nowrap">{cat.label}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <KontoCell
+                        value={exp.fikenKonto}
+                        label={`Fiken Konto for ${exp.name}`}
+                        onCommit={(code) => onSaveExpense({ ...exp, fikenKonto: code })}
+                      />
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      <span className="font-mono-num font-semibold text-[#1554D6]">{formatNok(split.mva)}</span>
+                      <span className="text-[11.5px] text-[#7B8794] ml-1">{exp.mvaRate}%</span>
+                    </td>
+                    <td className="text-right whitespace-nowrap font-mono-num font-semibold text-[#11161C]">
+                      {formatNok(exp.amountInclMva)}
+                    </td>
+                    <td>
+                      {exp.receiptPhotoId ? (
+                        <button
+                          type="button"
+                          onClick={() => setViewingReceiptId(exp.receiptPhotoId ?? null)}
+                          aria-label={`View receipt for ${exp.name}`}
+                          className="inline-flex items-center gap-2 rounded-[9px] hover:bg-[#F7F8FA] p-0.5 pr-2"
+                        >
+                          <ReceiptThumb photoId={exp.receiptPhotoId} />
+                          <span className="text-[12px] font-semibold text-[#1554D6]">View</span>
+                        </button>
+                      ) : (
+                        <span className="text-[12px] text-[#7B8794]">—</span>
+                      )}
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setEditingExpense(exp)}
+                        aria-label={`Edit ${exp.name}`}
+                        className="w-8 h-8 rounded-full bg-[#F7F8FA] inline-flex items-center justify-center text-[#5A6572] hover:bg-[#EEF1F5]"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Delete "${exp.name}"?`)) return;
+                          if (exp.receiptPhotoId) await deleteReceiptPhoto(exp.receiptPhotoId).catch(() => {});
+                          onDeleteExpense(exp.id);
+                        }}
+                        aria-label={`Delete ${exp.name}`}
+                        className="ml-1.5 w-8 h-8 rounded-full bg-[#FFF0E9] inline-flex items-center justify-center text-[#C2410C]"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      </>)}
+
       {/* Unified Expenses List */}
       {filtered.length === 0 ? (
         <div className="card-studio p-6 text-center">
@@ -162,7 +277,7 @@ export function ExpensesTab({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:hidden">
           {filtered.map((exp) => {
             const cat = getCategoryMeta(exp.category);
             return (
@@ -651,5 +766,57 @@ function ExpenseFormSheet({
         </div>
       </form>
     </div>
+  );
+}
+
+function KontoCell({ value, label, onCommit }: { value: string; label: string; onCommit: (code: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    const next = draft.trim();
+    if (!next) {
+      setDraft(value);
+      return;
+    }
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") setDraft(value);
+      }}
+      className="desk-konto"
+    />
+  );
+}
+
+function ReceiptThumb({ photoId }: { photoId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let obj: string | null = null;
+    let alive = true;
+    getReceiptPhoto(photoId)
+      .then((rec) => {
+        if (!alive || !rec?.blob) return;
+        obj = URL.createObjectURL(rec.blob);
+        setUrl(obj);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      if (obj) URL.revokeObjectURL(obj);
+    };
+  }, [photoId]);
+  return (
+    <span className="w-9 h-9 rounded-[8px] overflow-hidden bg-[#F7F8FA] border border-[rgba(15,23,32,0.08)] inline-flex items-center justify-center text-[#7B8794]">
+      {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <ImageIcon size={14} />}
+    </span>
   );
 }

@@ -16,7 +16,8 @@ import { JobTypeBadge, StatusPill } from "./Icons";
 interface CalendarTabProps {
   jobs: Job[];
   onOpenJob: (job: Job) => void;
-  onAddJob: () => void;
+  onAddJob: (date?: string) => void;
+  isDesktop?: boolean;
 }
 
 function jobCoversDate(job: Job, iso: string): boolean {
@@ -27,7 +28,7 @@ function jobCoversDate(job: Job, iso: string): boolean {
   return iso >= job.scheduledDate && iso <= job.endDate;
 }
 
-export function CalendarTab({ jobs, onOpenJob, onAddJob }: CalendarTabProps) {
+export function CalendarTab({ jobs, onOpenJob, onAddJob, isDesktop }: CalendarTabProps) {
   const today = todayIso();
   const [selectedDate, setSelectedDate] = useState<string>(today);
   const selObj = parseIsoDate(selectedDate);
@@ -81,9 +82,174 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob }: CalendarTabProps) {
   };
 
   return (
-    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+    <div className="desk-page w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+
+      {isDesktop && (<>
+      {/* Desktop month grid + selected-day panel */}
+      <div className="hidden lg:grid lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-8 card-studio p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => stepMonth(-1)}
+                aria-label="Previous month (desktop calendar)"
+                className="w-9 h-9 rounded-full bg-[#F7F8FA] flex items-center justify-center text-[#11161C] hover:bg-[#EEF1F5]"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => stepMonth(1)}
+                aria-label="Next month (desktop calendar)"
+                className="w-9 h-9 rounded-full bg-[#F7F8FA] flex items-center justify-center text-[#11161C] hover:bg-[#EEF1F5]"
+              >
+                <ChevronRight size={18} />
+              </button>
+              <span className="text-[18px] font-bold text-[#11161C] ml-1">{formatMonthYear(viewYear, viewMonth0)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDate(today);
+                const t = parseIsoDate(today);
+                setViewYear(t.getFullYear());
+                setViewMonth0(t.getMonth());
+              }}
+              className="h-9 px-3.5 rounded-full border border-[rgba(15,23,32,0.1)] bg-white text-[13px] font-semibold text-[#11161C] hover:bg-[#F7F8FA]"
+            >
+              Today
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 border-b border-[rgba(15,23,32,0.08)] pb-2 mb-1">
+            {ENGLISH_WEEKDAYS_SHORT.map((d) => (
+              <div key={d} className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#7B8794] px-2">
+                {d}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1">
+            {monthCells.map((cell, idx) => {
+              if (!cell) return <div key={`desk-blank-${idx}`} className="min-h-[104px] rounded-[10px] bg-[#FAFBFC]" />;
+              const isSel = cell.iso === selectedDate;
+              const isToday = cell.iso === today;
+              const dayJobs = jobs.filter((j) => jobCoversDate(j, cell.iso));
+              return (
+                <button
+                  key={`desk-${cell.iso}`}
+                  type="button"
+                  onClick={() => setSelectedDate(cell.iso)}
+                  className="min-h-[104px] rounded-[10px] p-1.5 flex flex-col items-stretch gap-1 text-left transition-colors hover:bg-[#F7F8FA]"
+                  style={{
+                    background: isSel ? "#F3FCF8" : "transparent",
+                    boxShadow: isSel ? "inset 0 0 0 1.5px #0D9F6E" : "inset 0 0 0 1px rgba(15,23,32,0.05)",
+                  }}
+                >
+                  <span
+                    className="font-mono-num text-[12.5px] font-semibold self-start inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0"
+                    style={{
+                      background: isToday ? "#11161C" : "transparent",
+                      color: isToday ? "#FFFFFF" : "#11161C",
+                    }}
+                  >
+                    {cell.dayNum}
+                  </span>
+                  {dayJobs.slice(0, 2).map((job) => (
+                    <span
+                      key={job.id}
+                      className="block truncate rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold leading-tight"
+                      style={{
+                        background: job.jobType === "workshop" ? "#FFF0E9" : "#EBF2FF",
+                        color: job.jobType === "workshop" ? "#C2410C" : "#1554D6",
+                      }}
+                    >
+                      {job.title}
+                    </span>
+                  ))}
+                  {dayJobs.length > 2 && (
+                    <span className="text-[10.5px] font-semibold text-[#5A6572] px-1">+{dayJobs.length - 2} more</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="lg:col-span-4 card-studio p-5 lg:sticky lg:top-6 flex flex-col gap-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Selected day</div>
+            <h2 className="text-[18px] font-bold text-[#11161C] mt-0.5">{formatShortDate(selectedDate)}</h2>
+          </div>
+
+          {jobsOnSelectedDay.length === 0 ? (
+            <div className="rounded-[14px] bg-[#F7F8FA] p-4 text-[13px] text-[#5A6572]">
+              No jobs scheduled on this day.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {jobsOnSelectedDay.map((job) => (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => onOpenJob(job)}
+                  className="w-full px-3 py-2.5 rounded-[14px] border border-[rgba(15,23,32,0.08)] flex items-center gap-3 text-left hover:bg-[#F7F8FA]"
+                >
+                  <JobTypeBadge jobType={job.jobType} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-semibold text-[#11161C] truncate">{job.title}</div>
+                    <div className="text-[12px] font-medium text-[#5A6572] truncate">
+                      {job.location} · {formatDateRange(job.scheduledDate, job.endDate)}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <StatusPill status={job.status} />
+                      <span className="font-mono-num text-[12px] font-semibold text-[#11161C]">{formatNok(job.quoteExMva)}</span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onAddJob(selectedDate)}
+            className="mt-1 w-full h-11 rounded-[12px] bg-[#11161C] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5"
+          >
+            <Plus size={15} strokeWidth={2.3} />
+            Add Job on this date
+          </button>
+
+          {monthJobs.length > 0 && (
+            <div className="pt-3 border-t border-[rgba(15,23,32,0.07)]">
+              <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572] mb-2">
+                {formatMonthYear(viewYear, viewMonth0)} · {monthJobs.length} {monthJobs.length === 1 ? "job" : "jobs"}
+              </div>
+              <div className="flex flex-col">
+                {monthJobs.map((job) => (
+                  <button
+                    key={job.id}
+                    type="button"
+                    onClick={() => onOpenJob(job)}
+                    className="py-2 flex items-center justify-between gap-2 text-left border-b border-[rgba(15,23,32,0.05)] last:border-b-0"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-[#11161C] truncate">{job.title}</span>
+                      <span className="block text-[11.5px] text-[#5A6572]">{formatDateRange(job.scheduledDate, job.endDate)}</span>
+                    </span>
+                    <StatusPill status={job.status} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      </>)}
       {/* 7-day strip */}
-      <section className="card-studio p-3">
+      <section className="lg:hidden card-studio p-3">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
             This Week
@@ -138,7 +304,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob }: CalendarTabProps) {
       </section>
 
       {/* Monthly Schedule Grid */}
-      <section className="card-studio p-3.5">
+      <section className="lg:hidden card-studio p-3.5">
         <div className="flex items-center justify-between mb-3">
           <button
             type="button"
@@ -203,14 +369,14 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob }: CalendarTabProps) {
       </section>
 
       {/* Selected Day Schedule */}
-      <section className="flex flex-col gap-2">
+      <section className="lg:hidden flex flex-col gap-2">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[15px] font-bold text-[#11161C]">
             Schedule · {formatShortDate(selectedDate)}
           </h2>
           <button
             type="button"
-            onClick={onAddJob}
+            onClick={() => onAddJob()}
             className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#1554D6]"
           >
             <Plus size={14} strokeWidth={2.3} />
@@ -250,7 +416,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob }: CalendarTabProps) {
 
       {/* Month Jobs Overview */}
       {monthJobs.length > 0 && (
-        <section className="flex flex-col gap-2">
+        <section className="lg:hidden flex flex-col gap-2">
           <h3 className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#5A6572] px-0.5">
             All in {formatMonthYear(viewYear, viewMonth0)} ({monthJobs.length})
           </h3>

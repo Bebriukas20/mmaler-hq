@@ -29,6 +29,7 @@ interface JobsTabProps {
   onDeleteHourLog: (logId: string) => void;
   openAddJobSignal: number;
   openLogHoursSignal: number;
+  addJobDefaultDate?: string | null;
 }
 
 export function JobsTab({
@@ -44,6 +45,7 @@ export function JobsTab({
   onDeleteHourLog,
   openAddJobSignal,
   openLogHoursSignal,
+  addJobDefaultDate,
 }: JobsTabProps) {
   const [filter, setFilter] = useState<JobFilter>("active");
   const [editingJob, setEditingJob] = useState<Job | "new" | null>(null);
@@ -94,10 +96,11 @@ export function JobsTab({
     : "General Workshop";
 
   return (
-    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+    <div className="desk-page w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-stretch">
       {/* Persisted Shift Timer Card */}
       <section
-        className="card-studio p-3.5"
+        className="card-studio p-3.5 lg:col-span-7 lg:flex lg:flex-col lg:justify-center"
         style={{
           borderColor: activeTimer ? "#0D9F6E" : "rgba(15,23,32,0.08)",
           background: activeTimer ? "#F3FCF8" : "#FFFFFF",
@@ -179,7 +182,7 @@ export function JobsTab({
       </section>
 
       {/* Filter Grid (no horizontal scroll) */}
-      <div className="grid grid-cols-4 gap-1.5 bg-white p-1 rounded-[14px] border border-[rgba(15,23,32,0.08)]">
+      <div className="lg:col-span-5 lg:self-center grid grid-cols-4 gap-1.5 bg-white p-1 rounded-[14px] border border-[rgba(15,23,32,0.08)]">
         {(
           [
             { id: "active", label: "Active" },
@@ -205,6 +208,7 @@ export function JobsTab({
           );
         })}
       </div>
+      </div>
 
       {/* Jobs List */}
       {filteredJobs.length === 0 ? (
@@ -219,7 +223,7 @@ export function JobsTab({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-4">
           {filteredJobs.map((job) => {
             const next = getNextStatus(job);
             const rate = computeEffectiveHourlyRate(job, data.hourLogs, data.settings.hourlyBenchmarkExMva);
@@ -246,6 +250,25 @@ export function JobsTab({
                     <StatusPill status={job.status} />
                   </div>
                 </button>
+
+                <div className="hidden lg:flex items-center gap-1" aria-hidden="true">
+                  {getPipelineForJobType(job.jobType).map((step, i) => {
+                    const idx = getPipelineForJobType(job.jobType).indexOf(job.status);
+                    const done = i <= idx;
+                    return (
+                      <span
+                        key={step}
+                        title={step}
+                        className="h-1.5 flex-1 rounded-full"
+                        style={{ background: i === idx ? "#0D9F6E" : done ? "#9BD9C2" : "#EEF1F5" }}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="hidden lg:flex items-center justify-between text-[11.5px] font-semibold text-[#5A6572] -mt-1">
+                  <span>{job.jobType === "workshop" ? "Workshop" : "On-site"} pipeline</span>
+                  <span className="text-[#11161C]">{job.status}</span>
+                </div>
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[rgba(15,23,32,0.06)]">
                   <div className="text-[12px] font-medium text-[#5A6572] truncate">
@@ -318,6 +341,7 @@ export function JobsTab({
       {editingJob && (
         <JobFormSheet
           initial={editingJob === "new" ? null : editingJob}
+          defaultDate={editingJob === "new" ? addJobDefaultDate ?? undefined : undefined}
           onClose={() => setEditingJob(null)}
           onSave={(job) => {
             onSaveJob(job);
@@ -569,10 +593,12 @@ function JobDetailSheet({
 
 function JobFormSheet({
   initial,
+  defaultDate,
   onClose,
   onSave,
 }: {
   initial: Job | null;
+  defaultDate?: string;
   onClose: () => void;
   onSave: (job: Job) => void;
 }) {
@@ -583,7 +609,7 @@ function JobFormSheet({
   const [status, setStatus] = useState<JobStatus>(initial?.status ?? "Booked");
   const [quoteText, setQuoteText] = useState(initial ? String(initial.quoteExMva) : "");
   const [hasMva, setHasMva] = useState(initial ? initial.hasMva : true);
-  const [scheduledDate, setScheduledDate] = useState(initial?.scheduledDate ?? todayIso());
+  const [scheduledDate, setScheduledDate] = useState(initial?.scheduledDate ?? defaultDate ?? todayIso());
   const [endDate, setEndDate] = useState(initial?.endDate ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [error, setError] = useState("");

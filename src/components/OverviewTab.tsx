@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Landmark, Percent, Receipt, Wallet } from "l
 import type { AppData, Job, OverviewPeriod } from "../types";
 import { buildCashflowSeries, computeFinancialBreakdown, filterByOverviewPeriod } from "../lib/finance";
 import { formatDateRange, formatMonthYear, formatNok, formatNokCompact } from "../lib/format";
-import { isJobActive } from "../lib/jobs";
+import { getJobLoggedMinutes, isJobActive } from "../lib/jobs";
 import { JobTypeBadge, StatusPill } from "./Icons";
 
 type SegmentId = "spendable" | "expenses" | "mva" | "tax";
@@ -106,7 +106,7 @@ export function OverviewTab({
       data.jobs
         .filter((j) => isJobActive(j))
         .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
-        .slice(0, 4),
+        .slice(0, 6),
     [data.jobs]
   );
 
@@ -181,6 +181,18 @@ export function OverviewTab({
     ? Math.min(chartW - tooltipW - 4, Math.max(padL, activePt.x - tooltipW / 2))
     : padL;
 
+  const activeJobCount = data.jobs.filter((j) => isJobActive(j)).length;
+  let loggedMinutesTotal = 0;
+  let quotedForHours = 0;
+  for (const j of periodJobs) {
+    const m = getJobLoggedMinutes(j.id, data.hourLogs);
+    if (m > 0 && j.quoteExMva > 0) {
+      loggedMinutesTotal += m;
+      quotedForHours += j.quoteExMva;
+    }
+  }
+  const effectiveKrH = loggedMinutesTotal > 0 ? quotedForHours / (loggedMinutesTotal / 60) : null;
+
   const periodHeading =
     period === "month"
       ? "MONTH BREAKDOWN"
@@ -189,9 +201,9 @@ export function OverviewTab({
         : "ALL-TIME BREAKDOWN";
 
   return (
-    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+    <div className="desk-page w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
       {/* Period switcher + Month stepper */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="lg:hidden flex items-center justify-between gap-2">
         <div className="grid grid-cols-3 bg-white border border-[rgba(15,23,32,0.08)] rounded-full p-0.5">
           {(
             [
@@ -260,8 +272,8 @@ export function OverviewTab({
       )}
 
       {/* HERO CARD: Segmented Radial Ring + 2x2 Legend + Cashflow Line Chart */}
-      <section className="card-hero px-3.5 pt-3 pb-3">
-        <div className="flex items-center justify-between gap-2 mb-1">
+      <section className="card-hero px-3.5 pt-3 pb-3 lg:bg-transparent lg:border-0 lg:shadow-none lg:p-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-stretch">
+        <div className="flex items-center justify-between gap-2 mb-1 lg:hidden">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
             {periodHeading}
           </span>
@@ -273,8 +285,19 @@ export function OverviewTab({
           </span>
         </div>
 
-        {/* Segmented Radial Ring */}
-        <div className="relative mx-auto flex items-center justify-center my-1" style={{ width: 192, height: 192 }}>
+        <div className="lg:col-span-5 lg:card-hero lg:px-5 lg:pt-4 lg:pb-5 flex flex-col">
+        <div className="hidden lg:flex items-center justify-between gap-2 mb-1">
+          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
+            {periodHeading}
+          </span>
+          <span className="text-[12px] font-medium text-[#5A6572]">
+            Revenue{" "}
+            <strong className="font-mono-num font-semibold text-[#11161C]">
+              {formatNok(breakdown.revenueInclMva)}
+            </strong>
+          </span>
+        </div>
+        <div className="relative mx-auto flex items-center justify-center my-1 lg:my-3 lg:scale-110 lg:origin-center" style={{ width: 192, height: 192 }}>
           <svg viewBox="0 0 220 220" width="192" height="192" role="img" aria-label="Financial breakdown ring">
             <circle cx="110" cy="110" r={R} fill="none" stroke="#EEF1F5" strokeWidth="22" />
             <g transform="rotate(-90 110 110)">
@@ -383,8 +406,11 @@ export function OverviewTab({
           })}
         </div>
 
+        </div>
+
+        <div className="lg:col-span-7 lg:card-hero lg:px-5 lg:pt-4 lg:pb-5 flex flex-col">
         {/* Cashflow Line Chart */}
-        <div className="mt-3 pt-3 border-t border-[rgba(15,23,32,0.07)]">
+        <div className="mt-3 pt-3 border-t border-[rgba(15,23,32,0.07)] lg:mt-0 lg:pt-0 lg:border-t-0">
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="text-[13px] font-bold text-[#11161C]">Cashflow</span>
             <div className="flex items-center gap-3">
@@ -549,6 +575,25 @@ export function OverviewTab({
             </div>
           )}
         </div>
+
+        <div className="hidden lg:grid grid-cols-3 gap-3 mt-auto pt-4">
+          <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Revenue ex MVA</div>
+            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{formatNok(breakdown.revenueExMva)}</div>
+          </div>
+          <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Effective kr/h</div>
+            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">
+              {effectiveKrH !== null ? `${Math.round(effectiveKrH)} kr/h` : "—"}
+            </div>
+            <div className="text-[11.5px] text-[#5A6572] mt-0.5">Goal {data.settings.hourlyBenchmarkExMva} kr/h ex MVA</div>
+          </div>
+          <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Active jobs</div>
+            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{activeJobCount}</div>
+          </div>
+        </div>
+        </div>
       </section>
 
       {/* Active Jobs (2-line cards) */}
@@ -572,13 +617,13 @@ export function OverviewTab({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            {activeJobs.map((job) => (
+          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
+            {activeJobs.map((job, jobIdx) => (
               <button
                 key={job.id}
                 type="button"
                 onClick={() => onOpenJob(job)}
-                className="card-studio w-full px-3 py-2.5 flex items-center gap-3 text-left active:bg-[#F7F8FA] transition-colors"
+                className={`card-studio w-full px-3 py-2.5 lg:px-4 lg:py-3.5 items-center gap-3 text-left active:bg-[#F7F8FA] transition-colors ${jobIdx >= 4 ? "hidden lg:flex" : "flex"}`}
               >
                 <JobTypeBadge jobType={job.jobType} size={36} />
                 <div className="min-w-0 flex-1">

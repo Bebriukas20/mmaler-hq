@@ -18,7 +18,7 @@ export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-[rgba(15,23,32,0.08)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[rgba(15,23,32,0.08)]"
       style={{
         background: "rgba(255, 255, 255, 0.96)",
         backdropFilter: "blur(8px)",

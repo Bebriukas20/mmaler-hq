@@ -21,12 +21,13 @@ function buildStamp(): Plugin {
       } catch {
         /* not a git checkout yet */
       }
-      const version = `mmaler-hq-${sha}-${Date.now()}`;
+      const pkg = JSON.parse(readFileSync(resolve(outDir, "..", "package.json"), "utf8")) as { version: string };
+      const version = `mmaler-hq-${pkg.version}-${sha}-${Date.now()}`;
       const sw = resolve(outDir, "sw.js");
       if (existsSync(sw)) {
         writeFileSync(sw, readFileSync(sw, "utf8").replaceAll("__BUILD_VERSION__", version));
       }
-      writeFileSync(resolve(outDir, "version.json"), JSON.stringify({ version }) + "\n");
+      writeFileSync(resolve(outDir, "version.json"), JSON.stringify({ version, appVersion: pkg.version }) + "\n");
     },
   };
 }

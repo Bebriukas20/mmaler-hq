@@ -16,7 +16,7 @@ export function FabSheet({ open, onOpen, onClose, onAddJob, onSnapReceipt, onLog
         type="button"
         onClick={onOpen}
         aria-label="Quick add"
-        className="fixed z-40 flex items-center justify-center text-white active:scale-95 transition-transform"
+        className="lg:hidden fixed z-40 flex items-center justify-center text-white active:scale-95 transition-transform"
         style={{
           width: 52,
           height: 52,

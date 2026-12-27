@@ -40,7 +40,7 @@ def run_viewport(pw, width, height, full_flow=False):
     page.on("requestfailed", lambda r: failed_reqs.append(f"{r.url} ({r.failure})") if "fonts.g" not in r.url else None)
 
     page.goto(URL, wait_until="networkidle")
-    page.wait_for_selector("text=M.Maler HQ")
+    page.locator("text=M.Maler HQ >> visible=true").first.wait_for()
     check_layout(page, "Overview", width)
 
     if SAVE_SHOT and width == 390:

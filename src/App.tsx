@@ -11,9 +11,26 @@ import { Header } from "./components/Header";
 import { JobsTab } from "./components/JobsTab";
 import { OverviewTab } from "./components/OverviewTab";
 import { SettingsSheet } from "./components/SettingsSheet";
+import { Sidebar } from "./components/Sidebar";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { formatMonthYear } from "./lib/format";
 import { TaxTab } from "./components/TaxTab";
 
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return isDesktop;
+}
+
 export function App() {
+  const isDesktop = useIsDesktop();
   const [data, setData] = useState<AppData>(() => loadAppData());
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [fabOpen, setFabOpen] = useState(false);
@@ -28,6 +45,8 @@ export function App() {
   const [addJobSignal, setAddJobSignal] = useState(0);
   const [logHoursSignal, setLogHoursSignal] = useState(0);
   const [addExpenseSignal, setAddExpenseSignal] = useState(0);
+  const [addJobDate, setAddJobDate] = useState<string | null>(null);
+  const [taxControlsSlot, setTaxControlsSlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     saveAppData(data);
@@ -140,6 +159,32 @@ export function App() {
     setData(restored);
   };
 
+
+  const pageTitle =
+    activeTab === "overview"
+      ? "Overview"
+      : activeTab === "jobs"
+        ? "Jobs"
+        : activeTab === "calendar"
+          ? "Calendar"
+          : activeTab === "expenses"
+            ? "Expenses"
+            : "Tax & MVA";
+
+  const openAddJob = () => {
+    setAddJobDate(null);
+    setActiveTab("jobs");
+    setAddJobSignal((n) => n + 1);
+  };
+  const openAddExpense = () => {
+    setActiveTab("expenses");
+    setAddExpenseSignal((n) => n + 1);
+  };
+  const openLogHours = () => {
+    setActiveTab("jobs");
+    setLogHoursSignal((n) => n + 1);
+  };
+
   const subtitle =
     activeTab === "overview"
       ? "WORKSHOP · SOGN"
@@ -153,9 +198,106 @@ export function App() {
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F8FA] text-[#11161C] overflow-x-hidden">
-      <Header subtitle={subtitle} onOpenSettings={() => setSettingsOpen(true)} />
+      {isDesktop && (
+      <Sidebar
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onAddJob={openAddJob}
+        onSnapReceipt={openAddExpense}
+        onLogHours={openLogHours}
+      />
+      )}
 
-      <main className="pt-1">
+      <div className="lg:pl-[248px] min-w-0">
+      <div className="lg:hidden">
+        <Header subtitle={subtitle} onOpenSettings={() => setSettingsOpen(true)} />
+      </div>
+
+      <div className="lg:max-w-[1320px] lg:mx-auto lg:px-8 lg:pt-7 lg:pb-6">
+      {/* Desktop top bar */}
+      {isDesktop && (
+      <div className="hidden lg:flex items-end justify-between gap-6 mb-6 min-h-[44px]">
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#7B8794]">{subtitle}</div>
+          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#11161C] mt-0.5">{pageTitle}</h1>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          {activeTab === "overview" && (
+            <>
+              <div className="grid grid-cols-3 bg-white border border-[rgba(15,23,32,0.08)] rounded-full p-0.5">
+                {(
+                  [
+                    { id: "month", label: "Month" },
+                    { id: "year", label: "Year" },
+                    { id: "all", label: "All" },
+                  ] as { id: OverviewPeriod; label: string }[]
+                ).map((p) => {
+                  const on = overviewPeriod === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setOverviewPeriod(p.id)}
+                      className="px-4 h-9 rounded-full text-[13px] font-semibold transition-colors whitespace-nowrap"
+                      style={{ background: on ? "#11161C" : "transparent", color: on ? "#FFFFFF" : "#5A6572" }}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {overviewPeriod === "month" && (
+                <div className="flex items-center gap-1 bg-white border border-[rgba(15,23,32,0.08)] rounded-full px-1.5 h-10">
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(-1)}
+                    aria-label="Previous month (desktop)"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#5A6572] hover:bg-[#F7F8FA]"
+                  >
+                    <ChevronLeft size={17} strokeWidth={2} />
+                  </button>
+                  <span className="text-[13.5px] font-semibold text-[#11161C] px-1.5 whitespace-nowrap min-w-[112px] text-center">
+                    {formatMonthYear(selectedYear, selectedMonth - 1)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(1)}
+                    aria-label="Next month (desktop)"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#5A6572] hover:bg-[#F7F8FA]"
+                  >
+                    <ChevronRight size={17} strokeWidth={2} />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {activeTab === "tax" && <div ref={setTaxControlsSlot} className="flex items-center gap-2" />}
+          {activeTab === "jobs" && (
+            <button
+              type="button"
+              onClick={openAddJob}
+              className="h-10 px-4 rounded-[11px] bg-[#11161C] text-white text-[13.5px] font-bold inline-flex items-center gap-1.5"
+            >
+              <Plus size={16} strokeWidth={2.3} />
+              Add Job
+            </button>
+          )}
+          {activeTab === "expenses" && (
+            <button
+              type="button"
+              onClick={openAddExpense}
+              className="h-10 px-4 rounded-[11px] bg-[#11161C] text-white text-[13.5px] font-bold inline-flex items-center gap-1.5"
+            >
+              <Plus size={16} strokeWidth={2.3} />
+              Add Expense
+            </button>
+          )}
+        </div>
+      </div>
+      )}
+
+      <main className="pt-1 lg:pt-0">
         {activeTab === "overview" && (
           <OverviewTab
             data={data}
@@ -187,17 +329,20 @@ export function App() {
             onDeleteHourLog={handleDeleteHourLog}
             openAddJobSignal={addJobSignal}
             openLogHoursSignal={logHoursSignal}
+          addJobDefaultDate={addJobDate}
           />
         )}
 
         {activeTab === "calendar" && (
           <CalendarTab
+            isDesktop={isDesktop}
             jobs={data.jobs}
             onOpenJob={(job) => {
               setSelectedJobId(job.id);
               setActiveTab("jobs");
             }}
-            onAddJob={() => {
+            onAddJob={(date) => {
+              setAddJobDate(date ?? null);
               setActiveTab("jobs");
               setAddJobSignal((n) => n + 1);
             }}
@@ -206,6 +351,7 @@ export function App() {
 
         {activeTab === "expenses" && (
           <ExpensesTab
+            isDesktop={isDesktop}
             data={data}
             onSaveExpense={handleSaveExpense}
             onDeleteExpense={handleDeleteExpense}
@@ -220,6 +366,7 @@ export function App() {
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
             onRestoreBackup={handleRestoreBackup}
+            desktopControlsTarget={taxControlsSlot}
           />
         )}
       </main>
@@ -241,6 +388,9 @@ export function App() {
           setLogHoursSignal((n) => n + 1);
         }}
       />
+
+      </div>
+      </div>
 
       <BottomNav activeTab={activeTab} onSelect={setActiveTab} />
 

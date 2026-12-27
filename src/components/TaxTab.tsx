@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Landmark, Percent, Upload } from "lucide-react";
 import type { AppData, TaxPeriodMode } from "../types";
 import { buildExpensesCsv } from "../lib/fiken";
@@ -17,9 +18,10 @@ interface TaxTabProps {
   selectedYear: number;
   selectedMonth: number;
   onRestoreBackup: (restored: AppData) => void;
+  desktopControlsTarget?: HTMLDivElement | null;
 }
 
-export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup }: TaxTabProps) {
+export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup, desktopControlsTarget }: TaxTabProps) {
   const [mode, setMode] = useState<TaxPeriodMode>("bimonthly");
   const [year, setYear] = useState<number>(selectedYear);
   const [month, setMonth] = useState<number>(selectedMonth);
@@ -87,8 +89,90 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup }: T
     }
   };
 
+  const taxControls = (
+    <>
+      {/* Period Mode Switcher */}
+      <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-[14px] border border-[rgba(15,23,32,0.08)] lg:w-[340px]">
+        {(
+          [
+            { id: "bimonthly", label: "MVA Terms" },
+            { id: "month", label: "Monthly" },
+            { id: "year", label: "Full Year" },
+          ] as { id: TaxPeriodMode; label: string }[]
+        ).map((m) => {
+          const on = mode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setMode(m.id)}
+              className="h-9 rounded-[10px] text-[12.5px] font-semibold"
+              style={{
+                background: on ? "#11161C" : "transparent",
+                color: on ? "#FFFFFF" : "#5A6572",
+              }}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Period Selector */}
+      <div className="grid grid-cols-2 gap-2 lg:flex">
+        <select
+          aria-label="Select year"
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="h-11 px-3 rounded-[12px] bg-white border border-[rgba(15,23,32,0.08)] text-[#11161C] font-semibold"
+        >
+          {[year - 1, year, year + 1].map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+
+        {mode === "bimonthly" ? (
+          <select
+            aria-label="Select MVA term"
+            value={term}
+            onChange={(e) => setTerm(Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6)}
+            className="h-11 px-3 rounded-[12px] bg-white border border-[rgba(15,23,32,0.08)] text-[#11161C] font-semibold"
+          >
+            {BIMONTHLY_TERMS.map((t) => (
+              <option key={t.term} value={t.term}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        ) : mode === "month" ? (
+          <select
+            aria-label="Select month"
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
+            className="h-11 px-3 rounded-[12px] bg-white border border-[rgba(15,23,32,0.08)] text-[#11161C] font-semibold"
+          >
+            {ENGLISH_MONTHS.map((label, idx) => (
+              <option key={label} value={idx + 1}>
+                {label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div className="h-11 px-3 rounded-[12px] bg-[#F7F8FA] border border-[rgba(15,23,32,0.06)] flex items-center text-[13px] font-semibold text-[#5A6572]">
+            Jan – Dec {year}
+          </div>
+        )}
+      </div>
+
+    </>
+  );
+
   return (
-    <div className="w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+    <div className="desk-page w-full max-w-[480px] mx-auto px-4 pb-28 flex flex-col gap-3">
+      {desktopControlsTarget && createPortal(<div className="flex items-center gap-2">{taxControls}</div>, desktopControlsTarget)}
+      <div className="lg:hidden flex flex-col gap-3">
       {/* Period Mode Switcher */}
       <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-[14px] border border-[rgba(15,23,32,0.08)]">
         {(
@@ -164,6 +248,9 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup }: T
         )}
       </div>
 
+      </div>
+
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6">
       {/* POT 1: MVA 25% (Cobalt) */}
       <section className="card-studio p-4 border-l-4" style={{ borderLeftColor: "#1E6BFF" }}>
         <div className="flex items-center justify-between gap-2">
@@ -252,6 +339,28 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup }: T
         </div>
       </section>
 
+      </div>
+
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+      <section className="hidden lg:flex card-studio p-5 flex-col gap-2.5">
+        <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572] mb-1">Period breakdown</div>
+        {[
+          ["Invoiced revenue ex MVA", formatNok(breakdown.revenueExMva), "#11161C"],
+          ["Output MVA collected (25%)", formatNok(breakdown.outputMva), "#1554D6"],
+          ["Expenses ex MVA", formatNok(breakdown.expensesExMva), "#C2410C"],
+          ["Input MVA deductible", formatNok(breakdown.inputMva), "#087A54"],
+          ["Net MVA due", formatNok(breakdown.netMvaDue), "#1554D6"],
+          ["Taxable profit", formatNok(breakdown.taxableProfit), "#11161C"],
+          [`Income tax pot (${data.settings.incomeTaxRate}%)`, formatNok(breakdown.incomeTaxPot), "#8A6200"],
+          ["Spendable after tax", formatNok(breakdown.spendableProfit), "#087A54"],
+        ].map(([label, value, color]) => (
+          <div key={label} className="flex items-center justify-between gap-3 py-2 border-b border-[rgba(15,23,32,0.05)] last:border-b-0 text-[14px]">
+            <span className="text-[#5A6572] font-medium">{label}</span>
+            <span className="font-mono-num font-semibold" style={{ color }}>{value}</span>
+          </div>
+        ))}
+      </section>
+
       {/* Fiken CSV & JSON Backup Exports */}
       <section className="card-studio p-4 flex flex-col gap-2.5">
         <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">
@@ -294,6 +403,7 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup }: T
           </label>
         </div>
       </section>
+      </div>
     </div>
   );
 }
