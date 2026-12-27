@@ -62,7 +62,7 @@ export function Sidebar({ activeTab, onSelect, onOpenSettings, onAddJob, onSnapR
 
   return (
     <aside
-      className="hidden lg:flex fixed left-0 top-0 bottom-0 z-30 w-[248px] flex-col bg-white border-r border-[#E6E8EC]"
+      className="hidden lg:flex fixed left-0 top-0 bottom-0 z-30 desk-sidebar w-[248px] flex-col bg-white border-r border-[#E6E8EC]"
       aria-label="Desktop sidebar"
     >
       <div className="px-5 pt-6 pb-5 flex items-center gap-3">

@@ -223,7 +223,7 @@ export function JobsTab({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-4">
+        <div className="jobs-grid flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-4">
           {filteredJobs.map((job) => {
             const next = getNextStatus(job);
             const rate = computeEffectiveHourlyRate(job, data.hourLogs, data.settings.hourlyBenchmarkExMva);

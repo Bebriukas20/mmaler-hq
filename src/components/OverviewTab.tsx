@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Landmark, Percent, Receipt, Wallet } from "lucide-react";
 import type { AppData, Job, OverviewPeriod } from "../types";
 import { buildCashflowSeries, computeFinancialBreakdown, filterByOverviewPeriod } from "../lib/finance";
@@ -144,11 +144,40 @@ export function OverviewTab({
   const activeSegValue = values[selectedSeg];
   const activeSegPct = revBase > 0 ? Math.round((activeSegValue / revBase) * 100) : 0;
 
-  // Cashflow SVG plot
-  const chartW = 326;
+  // Cashflow SVG plot. On wide screens (>= 1600px) the viewBox widens with the
+  // card so the rendered height stays within clamp(190px, 16vw, 290px) instead of
+  // growing with the width; text, strokes and horizontal padding scale by sx so
+  // they keep their on-screen size.
+  const chartBoxRef = useRef<HTMLDivElement>(null);
+  const [wideChartW, setWideChartW] = useState<number | null>(null);
+  useEffect(() => {
+    const el = chartBoxRef.current;
+    if (!el) return;
+    const update = () => {
+      const vw = window.innerWidth;
+      const w = el.clientWidth;
+      if (vw < 1600 || w <= 0) {
+        setWideChartW(null);
+        return;
+      }
+      const targetH = Math.min(290, Math.max(190, vw * 0.16));
+      const naturalH = (w * 112) / 326;
+      setWideChartW(naturalH > targetH ? (w * 112) / targetH : null);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  const chartW = wideChartW ?? 326;
+  const sx = chartW / 326;
   const chartH = 112;
-  const padL = 34;
-  const padR = 14;
+  const padL = 34 * sx;
+  const padR = 14 * sx;
   const padT = 24;
   const padB = 22;
   const plotW = chartW - padL - padR;
@@ -176,7 +205,7 @@ export function OverviewTab({
 
   const clampedIdx = Math.min(Math.max(0, activeChartIdx), Math.max(0, cashflow.length - 1));
   const activePt = revPts[clampedIdx];
-  const tooltipW = 114;
+  const tooltipW = 114 * sx;
   const tooltipX = activePt
     ? Math.min(chartW - tooltipW - 4, Math.max(padL, activePt.x - tooltipW / 2))
     : padL;
@@ -297,7 +326,7 @@ export function OverviewTab({
             </strong>
           </span>
         </div>
-        <div className="relative mx-auto flex items-center justify-center my-1 lg:my-3 lg:scale-110 lg:origin-center" style={{ width: 192, height: 192 }}>
+        <div className="overview-ring relative mx-auto flex items-center justify-center my-1 lg:my-3">
           <svg viewBox="0 0 220 220" width="192" height="192" role="img" aria-label="Financial breakdown ring">
             <circle cx="110" cy="110" r={R} fill="none" stroke="#EEF1F5" strokeWidth="22" />
             <g transform="rotate(-90 110 110)">
@@ -334,7 +363,7 @@ export function OverviewTab({
                 <span className="text-[10px] font-bold uppercase tracking-[0.07em] text-[#5A6572]">
                   NO REVENUE YET
                 </span>
-                <span className="font-mono-num text-[22px] font-semibold text-[#11161C] mt-0.5">
+                <span className="ring-num font-mono-num text-[22px] font-semibold text-[#11161C] mt-0.5">
                   0 kr
                 </span>
               </>
@@ -347,7 +376,7 @@ export function OverviewTab({
                   {activeSegMeta.upperLabel}
                 </span>
                 <div className="mt-0.5 flex items-baseline justify-center gap-0.5 leading-none">
-                  <span className="font-mono-num text-[22px] font-semibold tracking-[-0.04em] text-[#11161C]">
+                  <span className="ring-num font-mono-num text-[22px] font-semibold tracking-[-0.04em] text-[#11161C]">
                     {formatNok(activeSegValue, { suffix: false })}
                   </span>
                   <span className="font-mono-num text-[13px] font-medium text-[#5A6572]">kr</span>
@@ -395,7 +424,7 @@ export function OverviewTab({
                     {seg.label}
                   </div>
                   <div className="flex items-baseline gap-1.5 leading-tight mt-0.5">
-                    <span className="font-mono-num text-[12.5px] font-semibold text-[#11161C]">
+                    <span className="kpi-num font-mono-num text-[12.5px] font-semibold text-[#11161C]">
                       {formatNok(val, { suffix: false })}
                     </span>
                     <span className="text-[11px] font-semibold text-[#7B8794]">{pct}%</span>
@@ -428,9 +457,10 @@ export function OverviewTab({
             </div>
           </div>
 
+          <div ref={chartBoxRef} className="w-full">
           <svg
             viewBox={`0 0 ${chartW} ${chartH}`}
-            className="w-full h-auto block select-none"
+            className="cashflow-chart w-full h-auto block select-none"
             role="img"
             aria-label="4-month cashflow chart"
           >
@@ -446,13 +476,13 @@ export function OverviewTab({
               const y = yFor(tick);
               return (
                 <g key={tick}>
-                  <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#EEF1F5" strokeWidth="1" />
+                  <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#EEF1F5" strokeWidth={1 * sx} />
                   <text
-                    x={padL - 6}
-                    y={y + 3}
+                    x={padL - 6 * sx}
+                    y={y + 3 * sx}
                     textAnchor="end"
                     fill="#7B8794"
-                    fontSize="8.5"
+                    fontSize={8.5 * sx}
                     fontFamily="IBM Plex Mono, monospace"
                   >
                     {formatNokCompact(tick)}
@@ -468,8 +498,8 @@ export function OverviewTab({
                 d={expPath}
                 fill="none"
                 stroke="#F06429"
-                strokeWidth="1.8"
-                strokeDasharray="4 3.5"
+                strokeWidth={1.8 * sx}
+                strokeDasharray={`${4 * sx} ${3.5 * sx}`}
                 strokeLinecap="round"
               />
             )}
@@ -478,7 +508,7 @@ export function OverviewTab({
                 d={revPath}
                 fill="none"
                 stroke="#1E6BFF"
-                strokeWidth="2.4"
+                strokeWidth={2.4 * sx}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -489,27 +519,27 @@ export function OverviewTab({
               <g>
                 <line
                   x1={activePt.x}
-                  y1={padT - 2}
+                  y1={padT - 2 * sx}
                   x2={activePt.x}
                   y2={padT + plotH}
                   stroke="#1E6BFF"
                   strokeOpacity="0.28"
-                  strokeWidth="1.2"
+                  strokeWidth={1.2 * sx}
                 />
                 <rect
                   x={tooltipX}
                   y={3}
                   width={tooltipW}
-                  height={17}
-                  rx={8}
+                  height={17 * sx}
+                  rx={8 * sx}
                   fill="#11161C"
                 />
                 <text
                   x={tooltipX + tooltipW / 2}
-                  y={14}
+                  y={14 * sx}
                   textAnchor="middle"
                   fill="#FFFFFF"
-                  fontSize="8.5"
+                  fontSize={8.5 * sx}
                   fontFamily="IBM Plex Mono, monospace"
                   fontWeight="600"
                 >
@@ -528,26 +558,26 @@ export function OverviewTab({
                   onClick={() => setActiveChartIdx(i)}
                 >
                   <rect
-                    x={pt.x - 24}
+                    x={pt.x - 24 * sx}
                     y={padT}
-                    width={48}
+                    width={48 * sx}
                     height={plotH + padB}
                     fill="transparent"
                   />
                   <circle
                     cx={pt.x}
                     cy={pt.y}
-                    r={isAct ? 4.5 : 3.5}
+                    r={(isAct ? 4.5 : 3.5) * sx}
                     fill={isAct ? "#1E6BFF" : "#FFFFFF"}
                     stroke={isAct ? "#FFFFFF" : "#1E6BFF"}
-                    strokeWidth="2"
+                    strokeWidth={2 * sx}
                   />
                   <text
                     x={pt.x}
-                    y={chartH - 5}
+                    y={chartH - 5 * sx}
                     textAnchor="middle"
                     fill={isAct ? "#11161C" : "#7B8794"}
-                    fontSize="11"
+                    fontSize={11 * sx}
                     fontWeight={isAct ? "700" : "600"}
                     fontFamily="Barlow, sans-serif"
                   >
@@ -557,6 +587,7 @@ export function OverviewTab({
               );
             })}
           </svg>
+          </div>
 
           {activePt && (
             <div className="mt-1 flex items-center justify-between text-[11.5px] font-medium text-[#5A6572] px-1">
@@ -579,18 +610,18 @@ export function OverviewTab({
         <div className="hidden lg:grid grid-cols-3 gap-3 mt-auto pt-4">
           <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
             <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Revenue ex MVA</div>
-            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{formatNok(breakdown.revenueExMva)}</div>
+            <div className="stat-num font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{formatNok(breakdown.revenueExMva)}</div>
           </div>
           <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
             <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Effective kr/h</div>
-            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">
+            <div className="stat-num font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">
               {effectiveKrH !== null ? `${Math.round(effectiveKrH)} kr/h` : "—"}
             </div>
             <div className="text-[11.5px] text-[#5A6572] mt-0.5">Goal {data.settings.hourlyBenchmarkExMva} kr/h ex MVA</div>
           </div>
           <div className="rounded-[14px] bg-[#F7F8FA] px-3.5 py-3">
             <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Active jobs</div>
-            <div className="font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{activeJobCount}</div>
+            <div className="stat-num font-mono-num text-[18px] font-semibold text-[#11161C] mt-1">{activeJobCount}</div>
           </div>
         </div>
         </div>
@@ -617,7 +648,7 @@ export function OverviewTab({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
+          <div className="flex flex-col gap-2 active-jobs-grid lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-4">
             {activeJobs.map((job, jobIdx) => (
               <button
                 key={job.id}

@@ -136,7 +136,7 @@ export function ExpensesTab({
         ].map((k, i) => (
           <div key={k.label} className={`px-5 py-4 ${i > 0 ? "border-l border-[rgba(15,23,32,0.07)]" : ""}`}>
             <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">{k.label}</div>
-            <div className="font-mono-num text-[22px] font-semibold mt-1" style={{ color: k.color }}>{k.value}</div>
+            <div className="stat-num font-mono-num text-[22px] font-semibold mt-1" style={{ color: k.color }}>{k.value}</div>
           </div>
         ))}
       </section>

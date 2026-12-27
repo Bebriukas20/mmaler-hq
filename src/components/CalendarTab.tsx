@@ -87,7 +87,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob, isDesktop }: CalendarTa
       {isDesktop && (<>
       {/* Desktop month grid + selected-day panel */}
       <div className="hidden lg:grid lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-8 card-studio p-5">
+        <section className="lg:col-span-8 xl:col-span-9 card-studio p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <button
@@ -132,7 +132,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob, isDesktop }: CalendarTa
 
           <div className="grid grid-cols-7 gap-1">
             {monthCells.map((cell, idx) => {
-              if (!cell) return <div key={`desk-blank-${idx}`} className="min-h-[104px] rounded-[10px] bg-[#FAFBFC]" />;
+              if (!cell) return <div key={`desk-blank-${idx}`} className="desk-cal-cell min-h-[104px] rounded-[10px] bg-[#FAFBFC]" />;
               const isSel = cell.iso === selectedDate;
               const isToday = cell.iso === today;
               const dayJobs = jobs.filter((j) => jobCoversDate(j, cell.iso));
@@ -141,7 +141,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob, isDesktop }: CalendarTa
                   key={`desk-${cell.iso}`}
                   type="button"
                   onClick={() => setSelectedDate(cell.iso)}
-                  className="min-h-[104px] rounded-[10px] p-1.5 flex flex-col items-stretch gap-1 text-left transition-colors hover:bg-[#F7F8FA]"
+                  className="desk-cal-cell min-h-[104px] rounded-[10px] p-1.5 flex flex-col items-stretch gap-1 text-left transition-colors hover:bg-[#F7F8FA]"
                   style={{
                     background: isSel ? "#F3FCF8" : "transparent",
                     boxShadow: isSel ? "inset 0 0 0 1.5px #0D9F6E" : "inset 0 0 0 1px rgba(15,23,32,0.05)",
@@ -177,7 +177,7 @@ export function CalendarTab({ jobs, onOpenJob, onAddJob, isDesktop }: CalendarTa
           </div>
         </section>
 
-        <aside className="lg:col-span-4 card-studio p-5 lg:sticky lg:top-6 flex flex-col gap-3">
+        <aside className="lg:col-span-4 xl:col-span-3 card-studio p-5 lg:sticky lg:top-6 flex flex-col gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A6572]">Selected day</div>
             <h2 className="text-[18px] font-bold text-[#11161C] mt-0.5">{formatShortDate(selectedDate)}</h2>

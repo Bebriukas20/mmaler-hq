@@ -182,3 +182,109 @@ textarea {
     outline-offset: 1px;
   }
 }
+
+
+.overview-ring {
+  width: 192px;
+  height: 192px;
+}
+
+.overview-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- v1.1.1 fluid wide / ultrawide desktop ---------- */
+@media (min-width: 1024px) {
+  :root {
+    --desk-side: 248px;
+  }
+
+  .desk-sidebar {
+    width: var(--desk-side);
+  }
+
+  .desk-main {
+    padding-left: var(--desk-side);
+  }
+
+  .desk-workspace {
+    width: 100%;
+    max-width: 2400px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(24px, 2.5vw, 48px);
+    padding-right: clamp(24px, 2.5vw, 48px);
+  }
+
+  .overview-ring {
+    width: 211px;
+    height: 211px;
+  }
+
+  .overview-ring svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@media (min-width: 1800px) {
+  :root {
+    --desk-side: clamp(260px, 15vw, 290px);
+  }
+}
+
+@media (min-width: 1600px) {
+  .overview-ring {
+    width: clamp(211px, 15vw, 290px);
+    height: clamp(211px, 15vw, 290px);
+  }
+
+  .overview-ring .ring-num {
+    font-size: clamp(22px, 1.45vw, 32px);
+  }
+
+  .desk-page .kpi-num {
+    font-size: clamp(12.5px, 0.82vw, 17px);
+  }
+
+  .desk-page .stat-num {
+    font-size: clamp(18px, 1.2vw, 28px);
+  }
+
+  .desk-title {
+    font-size: clamp(28px, 1.7vw, 38px);
+  }
+
+  .desk-page .lg\:card-hero,
+  .desk-page .card-studio {
+    padding: clamp(20px, 1.35vw, 30px);
+  }
+
+  .desk-cal-cell {
+    min-height: clamp(104px, 7vw, 168px);
+  }
+
+  .desk-ledger th,
+  .desk-ledger td {
+    padding-left: clamp(14px, 1.1vw, 26px);
+    padding-right: clamp(14px, 1.1vw, 26px);
+  }
+
+  .desk-ledger td {
+    font-size: clamp(13.5px, 0.78vw, 16px);
+  }
+}
+
+/* Tailwind emits lg: rules after arbitrary min-[...] variants, so set wide grids here. */
+@media (min-width: 1700px) {
+  .jobs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1920px) {
+  .active-jobs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

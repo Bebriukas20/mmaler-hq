@@ -14,3 +14,9 @@
 - Tax & MVA: side-by-side MVA and Income Tax pots, period breakdown beside Fiken CSV / JSON backup.
 - Sheets render as centered dialogs on desktop; mobile (<1024px) layout unchanged. Desktop-only markup is not mounted on mobile.
 - Storage keys, IndexedDB receipts, Fiken codes and the Gemini scanner unchanged. version.json now includes appVersion 1.1.0 and the build stamp.
+
+## 2026-12-27 — v1.1.1 (Fluid wide / ultrawide desktop)
+- Removed the 1320px desktop workspace cap: the desktop workspace is now full width up to 2400px with horizontal padding clamp(24px, 2.5vw, 48px). The sidebar stays 248px up to 1799px and grows to clamp(260px, 15vw, 290px) from 1800px.
+- Overview: the ring grows from 211px to clamp(211px, 15vw, 290px) from 1600px, with a larger centre figure. On screens 1600px and wider the Cashflow chart widens its SVG viewBox so its rendered height stays within clamp(190px, 16vw, 290px) while labels and strokes keep their size. KPI and stat figures, the page title and desktop card padding scale with clamp(). Active jobs: 3 columns from xl, 4 columns from 1920px.
+- Jobs: 3-column card grid from 1700px. Calendar: grid/side panel 8/4 up to xl, 9/3 from xl, taller day cells on wide screens. Expenses ledger and Tax & MVA cards expand across the full workspace with wider column spacing.
+- Mobile (<1024px) and 1024–1440px desktop unchanged. Storage, Fiken codes and the Gemini scanner untouched.

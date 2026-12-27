@@ -268,7 +268,7 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup, des
               <div className="text-[12px] text-[#5A6572]">Invoiced &amp; paid jobs</div>
             </div>
           </div>
-          <div className="font-mono-num text-[22px] font-semibold text-[#11161C]">
+          <div className="stat-num font-mono-num text-[22px] font-semibold text-[#11161C]">
             {formatNok(breakdown.netMvaDue)}
           </div>
         </div>
@@ -306,7 +306,7 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup, des
               <div className="text-[12px] text-[#5A6572]">Set aside from taxable profit</div>
             </div>
           </div>
-          <div className="font-mono-num text-[22px] font-semibold text-[#11161C]">
+          <div className="stat-num font-mono-num text-[22px] font-semibold text-[#11161C]">
             {formatNok(breakdown.incomeTaxPot)}
           </div>
         </div>

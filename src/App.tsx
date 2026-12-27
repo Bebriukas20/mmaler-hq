@@ -209,18 +209,18 @@ export function App() {
       />
       )}
 
-      <div className="lg:pl-[248px] min-w-0">
+      <div className="desk-main min-w-0">
       <div className="lg:hidden">
         <Header subtitle={subtitle} onOpenSettings={() => setSettingsOpen(true)} />
       </div>
 
-      <div className="lg:max-w-[1320px] lg:mx-auto lg:px-8 lg:pt-7 lg:pb-6">
+      <div className="desk-workspace lg:pt-7 lg:pb-6">
       {/* Desktop top bar */}
       {isDesktop && (
       <div className="hidden lg:flex items-end justify-between gap-6 mb-6 min-h-[44px]">
         <div className="min-w-0">
           <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#7B8794]">{subtitle}</div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#11161C] mt-0.5">{pageTitle}</h1>
+          <h1 className="desk-title text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#11161C] mt-0.5">{pageTitle}</h1>
         </div>
         <div className="flex items-center gap-3 shrink-0">
           {activeTab === "overview" && (
