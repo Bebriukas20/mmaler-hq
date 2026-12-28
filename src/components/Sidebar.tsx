@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Clock, Landmark, LayoutGrid, PaintRoller, Plus, Receipt, Settings } from "lucide-react";
+import { Building2, CalendarDays, Camera, Clock, Landmark, LayoutGrid, PaintRoller, Plus, Receipt, Settings } from "lucide-react";
 import type { TabId } from "../types";
 
 interface SidebarProps {
@@ -17,6 +17,7 @@ const TABS: { id: TabId; label: string; Icon: typeof LayoutGrid }[] = [
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
   { id: "expenses", label: "Expenses", Icon: Receipt },
   { id: "tax", label: "Tax & MVA", Icon: Landmark },
+  { id: "builders", label: "Builders", Icon: Building2 },
 ];
 
 export function BrandMark({ size = 38 }: { size?: number }) {

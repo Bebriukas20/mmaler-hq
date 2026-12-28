@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Landmark, Percent, Upload } from "lucide-react";
 import type { AppData, TaxPeriodMode } from "../types";
+import type { Builder } from "../lib/builders";
 import { buildExpensesCsv } from "../lib/fiken";
 import { computeFinancialBreakdown, filterByTaxPeriod } from "../lib/finance";
 import {
@@ -11,13 +12,13 @@ import {
   getTermForMonth,
   todayIso,
 } from "../lib/format";
-import { parseBackupJson, serializeBackup } from "../lib/storage";
+import { parseBackupBuilders, parseBackupJson, serializeBackup } from "../lib/storage";
 
 interface TaxTabProps {
   data: AppData;
   selectedYear: number;
   selectedMonth: number;
-  onRestoreBackup: (restored: AppData) => void;
+  onRestoreBackup: (restored: AppData, builders?: Builder[] | null) => void;
   desktopControlsTarget?: HTMLDivElement | null;
 }
 
@@ -82,7 +83,7 @@ export function TaxTab({ data, selectedYear, selectedMonth, onRestoreBackup, des
         setStatusMsg("Invalid backup file.");
         return;
       }
-      onRestoreBackup(restored);
+      onRestoreBackup(restored, parseBackupBuilders(text));
       setStatusMsg("Backup restored cleanly.");
     } catch {
       setStatusMsg("Could not read backup file.");

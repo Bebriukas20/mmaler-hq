@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Download, Eye, EyeOff, KeyRound, Trash2, Upload, X } from "lucide-react";
+import type { Builder } from "../lib/builders";
 import type { AppData, AppSettings } from "../types";
 import { parseDecimal, todayIso } from "../lib/format";
 import {
   loadGeminiApiKey,
+  parseBackupBuilders,
   parseBackupJson,
   saveGeminiApiKey,
   serializeBackup,
@@ -14,7 +16,7 @@ interface SettingsSheetProps {
   onClose: () => void;
   onUpdateSettings: (settings: AppSettings) => void;
   onClearSampleData: () => void;
-  onRestoreBackup: (restored: AppData) => void;
+  onRestoreBackup: (restored: AppData, builders?: Builder[] | null) => void;
 }
 
 export function SettingsSheet({
@@ -64,12 +66,13 @@ export function SettingsSheet({
   const handleImportJson = async (file: File | null) => {
     if (!file) return;
     try {
-      const parsed = parseBackupJson(await file.text());
+      const text = await file.text();
+      const parsed = parseBackupJson(text);
       if (!parsed) {
         setNotice("Invalid JSON backup file.");
         return;
       }
-      onRestoreBackup(parsed);
+      onRestoreBackup(parsed, parseBackupBuilders(text));
       setNotice("Backup restored.");
     } catch {
       setNotice("Could not read backup file.");

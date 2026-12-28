@@ -15,6 +15,8 @@ import { Sidebar } from "./components/Sidebar";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { formatMonthYear } from "./lib/format";
 import { TaxTab } from "./components/TaxTab";
+import { BuildersTab } from "./components/BuildersTab";
+import { loadBuilders, mergeSeedBuilders, saveBuilders, type Builder } from "./lib/builders";
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -32,6 +34,7 @@ function useIsDesktop() {
 export function App() {
   const isDesktop = useIsDesktop();
   const [data, setData] = useState<AppData>(() => loadAppData());
+  const [builders, setBuilders] = useState<Builder[]>(() => loadBuilders());
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [fabOpen, setFabOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -51,6 +54,10 @@ export function App() {
   useEffect(() => {
     saveAppData(data);
   }, [data]);
+
+  useEffect(() => {
+    saveBuilders(builders);
+  }, [builders]);
 
   const stepMonth = (delta: number) => {
     const dt = new Date(selectedYear, selectedMonth - 1 + delta, 1);
@@ -155,8 +162,10 @@ export function App() {
     setData((prev) => clearSampleData(prev));
   };
 
-  const handleRestoreBackup = (restored: AppData) => {
+  const handleRestoreBackup = (restored: AppData, restoredBuilders?: Builder[] | null) => {
     setData(restored);
+    // Older backups carry no builders list: keep the current one untouched.
+    if (restoredBuilders) setBuilders(mergeSeedBuilders(restoredBuilders));
   };
 
 
@@ -169,7 +178,9 @@ export function App() {
           ? "Calendar"
           : activeTab === "expenses"
             ? "Expenses"
-            : "Tax & MVA";
+            : activeTab === "tax"
+              ? "Tax & MVA"
+              : "Builders";
 
   const openAddJob = () => {
     setAddJobDate(null);
@@ -194,7 +205,9 @@ export function App() {
           ? "SCHEDULE"
           : activeTab === "expenses"
             ? "RECEIPTS & FIKEN"
-            : "MVA 25% & TAX POTS";
+            : activeTab === "tax"
+              ? "MVA 25% & TAX POTS"
+              : "B2B OUTREACH · SOGN";
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F8FA] text-[#11161C] overflow-x-hidden">
@@ -361,6 +374,8 @@ export function App() {
           />
         )}
 
+        {activeTab === "builders" && <BuildersTab builders={builders} onChange={setBuilders} />}
+
         {activeTab === "tax" && (
           <TaxTab
             data={data}
@@ -372,6 +387,7 @@ export function App() {
         )}
       </main>
 
+      {activeTab !== "builders" && (
       <FabSheet
         open={fabOpen}
         onOpen={() => setFabOpen(true)}
@@ -389,6 +405,7 @@ export function App() {
           setLogHoursSignal((n) => n + 1);
         }}
       />
+      )}
 
       </div>
       </div>

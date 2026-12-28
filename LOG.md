@@ -46,3 +46,11 @@
 - Desktop view fills the card width; Phone view centres a 390px frame with a thin #11161C bezel on a #F7F8FA stage. The iframe is 680px tall, lazy-loaded, scrollable, and loads https://mmaler.no/?hq_preview=1 (Reload adds &r=N).
 - Collapse / Expand is remembered in localStorage (key mmaler-hq-live-preview-collapsed, default expanded); when collapsed the iframe is unmounted and only the header bar remains.
 - mmaler.no now allows framing from https://bebriukas20.github.io and skips its pulse beacon for ?hq_preview=1 and framed pages, so the preview does not count as a visit.
+
+## 2026-12-28 — v1.3.0 (Builders: B2B outreach tracker)
+- New "Builders" tab, reachable in one tap: added to the desktop sidebar and as a 6th bottom-nav tab on mobile (Tax label shortened to "Tax" so all six fit at 375px). The mobile quick-add (+) button is hidden on this tab so it does not cover the note fields.
+- Pre-seeded with the 16 Sogn builders and property companies emailed on 28 Dec 2026. Stored in localStorage under mmaler_hq_builders_v1. On every load, missing seed entries are added back by stable id or normalized email; existing statuses, notes, edits and custom companies are never overwritten.
+- Each card: company, town, email (mailto link + Copy with a 1.5s "Copied" state), "Sent 28 Dec 2026", a status pill that cycles Sent → Replied → Quoted → Won → Pass → Sent, and an inline note that saves as you type.
+- Filter bar with counts: All, Sent, Replied, Quoted, Won; a Pass pill appears only when something is marked Pass. "+ Add company" opens the standard sheet (name, town, email, date sent defaulting to today, status defaulting to Sent, optional note).
+- JSON backup (Settings and Tax & MVA) now includes the builders list; restoring an older backup without builders leaves the current list as it is.
+- Tests: 5 new unit tests (25 total). Version 1.3.0; build stamp updates sw.js cache name and version.json.

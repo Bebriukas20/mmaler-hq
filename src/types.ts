@@ -1,4 +1,4 @@
-export type TabId = "overview" | "jobs" | "calendar" | "expenses" | "tax";
+export type TabId = "overview" | "jobs" | "calendar" | "expenses" | "tax" | "builders";
 
 export type JobType = "exterior" | "interior" | "workshop";
 

@@ -1,5 +1,6 @@
 import type { AppData, AppSettings, Expense, HourLog, Job } from "../types";
 import { getDefaultFikenKonto } from "./fiken";
+import { loadBuilders, sanitizeBuilders, type Builder } from "./builders";
 
 export const STORAGE_KEY = "mmaler_hq_data_v1";
 export const GEMINI_KEY_STORAGE = "mmaler_hq_gemini_key_v1";
@@ -309,12 +310,13 @@ export function clearSampleData(current: AppData): AppData {
   return createEmptyData(current.settings);
 }
 
-export function serializeBackup(data: AppData): string {
+export function serializeBackup(data: AppData, builders: Builder[] = loadBuilders()): string {
   return JSON.stringify(
     {
       app: "mmaler-hq",
       exportedAt: new Date().toISOString(),
       data,
+      builders,
     },
     null,
     2
@@ -328,6 +330,19 @@ export function parseBackupJson(jsonText: string): AppData | null {
       return validateAppData((parsed as { data: unknown }).data);
     }
     return validateAppData(parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** Builders list from a backup file, or null when the backup has none (older backups). */
+export function parseBackupBuilders(jsonText: string): Builder[] | null {
+  try {
+    const parsed = JSON.parse(jsonText);
+    if (parsed && typeof parsed === "object" && Array.isArray((parsed as { builders?: unknown }).builders)) {
+      return sanitizeBuilders((parsed as { builders: unknown }).builders);
+    }
+    return null;
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import { CalendarDays, Landmark, LayoutGrid, PaintRoller, Receipt } from "lucide-react";
+import { Building2, CalendarDays, Landmark, LayoutGrid, PaintRoller, Receipt } from "lucide-react";
 import type { TabId } from "../types";
 
 interface BottomNavProps {
@@ -11,7 +11,8 @@ const TABS: { id: TabId; label: string; Icon: typeof LayoutGrid }[] = [
   { id: "jobs", label: "Jobs", Icon: PaintRoller },
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
   { id: "expenses", label: "Expenses", Icon: Receipt },
-  { id: "tax", label: "Tax & MVA", Icon: Landmark },
+  { id: "tax", label: "Tax", Icon: Landmark },
+  { id: "builders", label: "Builders", Icon: Building2 },
 ];
 
 export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
@@ -25,7 +26,7 @@ export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
         WebkitBackdropFilter: "blur(8px)",
       }}
     >
-      <div className="w-full max-w-[480px] mx-auto grid grid-cols-5 safe-bottom">
+      <div className="w-full max-w-[480px] mx-auto grid grid-cols-6 safe-bottom">
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
@@ -51,7 +52,7 @@ export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
               <span
                 className="flex items-center justify-center transition-colors"
                 style={{
-                  width: 46,
+                  width: 42,
                   height: 30,
                   borderRadius: 15,
                   background: active ? "#E6F7F1" : "transparent",
@@ -63,7 +64,7 @@ export function BottomNav({ activeTab, onSelect }: BottomNavProps) {
               <span
                 className="mt-0.5 whitespace-nowrap leading-tight"
                 style={{
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontWeight: active ? 700 : 600,
                   color: active ? "#11161C" : "#7B8794",
                 }}
